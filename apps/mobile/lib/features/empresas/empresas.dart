@@ -171,6 +171,8 @@ class _AnoState extends ConsumerState<_Ano> {
     final tt = Theme.of(context).textTheme;
     final emp = (widget.valores[0] as num).toDouble();
     final pago = (widget.valores[1] as num).toDouble();
+    final anulado = widget.valores.length > 2 ? (widget.valores[2] as num).toDouble() : 0.0;
+    final cancelado = anulado > 0 && (emp - anulado).abs() < 0.01 && pago == 0;
     return CartaoVidro(
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -181,7 +183,15 @@ class _AnoState extends ConsumerState<_Ano> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(widget.ano, style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 Text('Empenhado: ${reais((emp * 100).round())}', style: tt.bodyMedium),
+                if (anulado > 0) Text('Anulado (cancelado): ${reais((anulado * 100).round())}', style: tt.bodyMedium),
                 Text('Pago: ${reais((pago * 100).round())}', style: tt.bodyMedium),
+                if (cancelado)
+                  Text('O empenho foi cancelado neste ano, por isso nada foi pago a esta empresa.',
+                      style: tt.bodySmall?.copyWith(fontWeight: FontWeight.w700))
+                else if (pago > 0 && pago + 0.01 < emp - anulado)
+                  Text('Parte pode ter sido paga no ano seguinte (restos a pagar).', style: tt.bodySmall)
+                else if (pago > emp - anulado + 0.01)
+                  Text('Inclui pagamentos de empenhos de anos anteriores (restos a pagar).', style: tt.bodySmall),
               ]),
             ),
             Icon(_aberto ? Icons.expand_less : Icons.expand_more),
@@ -200,6 +210,19 @@ String? _pdfDoDia(Map<String, dynamic> e, Map<String, dynamic> dias) {
   final p = e.str('data').split('/');
   if (p.length != 3) return null;
   return dias['${p[2]}-${p[1]}-${p[0]}'] as String?;
+}
+
+/// "Para que foi", só quando o número do empenho E o CNPJ batem.
+String _descricao(Map<String, dynamic> e, Map<String, dynamic> descricoes, String cnpj) {
+  if (!e.str('orgao').toUpperCase().startsWith('PREFEITURA')) return '';
+  final d = descricoes[e.str('nr').split('-').first];
+  if (d is! Map<String, dynamic> || d.str('cnpj') != cnpj) return '';
+  final partes = [
+    if (d.str('o').isNotEmpty) '\nPara que foi: ${d.str('o')}',
+    if (d.str('t').isNotEmpty) '\nTipo: ${d.str('t')}',
+    if (d.str('m').isNotEmpty) '\nComo foi contratado: ${d.str('m')}${d.str('p').isNotEmpty ? ' · processo ${d.str('p')}' : ''}',
+  ];
+  return partes.join();
 }
 
 /// Texto do pedido pela Lei de Acesso à Informação (Lei 12.527/2011) para
@@ -221,6 +244,8 @@ class _Empenhos extends ConsumerWidget {
     final det = ref.watch(dadosProvider('fornecedores/$ano'));
     // Data → PDF oficial "Despesas realizadas" da Prefeitura (2011–2022).
     final diasPdf = ref.watch(dadosProvider('despesas_do_dia')).value?.mapa('dias') ?? const {};
+    // Para que foi: descrição oficial das planilhas diárias da Prefeitura (2011–2022).
+    final descricoes = int.parse(ano) <= 2022 ? ref.watch(dadosProvider('empenhos/$ano')).value ?? const {} : const <String, dynamic>{};
     return det.when(
       loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
       error: (_, __) => const Padding(padding: EdgeInsets.all(12), child: Text('Sem conexão para carregar os empenhos.')),
@@ -235,7 +260,8 @@ class _Empenhos extends ConsumerWidget {
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(reais((e.num_('valor') * 100).round()), style: tt.titleSmall),
-              subtitle: Text('Empenho nº ${e.str('nr')} · ${e.str('data')}\n${e.str('orgao')}'),
+              subtitle: Text('Empenho nº ${e.str('nr')} · ${e.str('data')}\n${e.str('orgao')}'
+                  '${_descricao(e, descricoes, cnpj)}'),
               isThreeLine: true,
               trailing: TextButton.icon(
                 icon: const Icon(Icons.mail_outline, size: 18),

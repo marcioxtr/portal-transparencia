@@ -91,38 +91,18 @@ class _Viagens extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     return CartaoVidro(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const TituloSecao('Gastos com viagens', subtitulo: 'diárias pagas para viagens a serviço'),
+        const TituloSecao('Viagens dos eleitos', subtitulo: 'diárias pagas ao prefeito e ao vice'),
         Text(
-          'Quando um servidor, secretário ou o prefeito viaja a trabalho, recebe uma "diária" para hotel e '
-          'alimentação. A Prefeitura publica a lista de cada mês: quem viajou, para onde, por quê e quanto recebeu.',
+          'Quanto o prefeito e o vice receberam para viagens a serviço, somado por pessoa, '
+          'com o documento oficial de cada lançamento.',
           style: tt.bodyMedium,
         ),
         const SizedBox(height: 12),
         _BotaoPasta(
           icone: Icons.leaderboard_rounded,
           titulo: 'Quanto o prefeito e o vice gastaram viajando',
-          sub: 'soma por pessoa, do maior para o menor',
+          sub: 'do maior para o menor',
           rota: '/viagens-e-salarios',
-        ),
-        const SizedBox(height: 8),
-        _BotaoPasta(
-          icone: Icons.flight_takeoff_rounded,
-          titulo: 'Diárias de viagem (Prefeitura)',
-          sub: 'lista mensal de quem viajou e quanto recebeu',
-          rota: '/documentos/diarias-pessoal-civil',
-        ),
-        const SizedBox(height: 8),
-        _BotaoPasta(
-          icone: Icons.receipt_long_outlined,
-          titulo: 'Despesas diárias',
-          sub: 'todos os pagamentos do dia, incluindo diárias',
-          rota: '/documentos/despesas-diarias',
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Câmara: a página de viagens dos vereadores no site da Câmara não é atualizada desde 2018; '
-          'os gastos atuais da Câmara aparecem acima, em "Quanto a Câmara gasta".',
-          style: tt.bodySmall,
         ),
       ]),
     );

@@ -163,10 +163,16 @@ class _CartaoPessoa extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.description_outlined),
                 title: Text(reais(_centavos(l.num_('valor')))),
-                subtitle: Text(dataBr(l.data('data'))),
+                subtitle: Text('${dataBr(l.data('data'))} · prova: planilha oficial do mês'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => abrirUrl(Uri.parse(l.str('fonte')), titulo: 'Diárias — documento oficial'),
+                onTap: () => abrirUrl(Uri.parse(l.str('fonte')),
+                    titulo: 'Procure "${p.str('nomeCompleto').toUpperCase()}" em ${dataBr(l.data('data'))}'),
               ),
+            Text(
+              'O documento oficial é a planilha do mês inteiro publicada pela Prefeitura; nele, procure o nome '
+              '${p.str('nomeCompleto')} na data indicada. As outras linhas do documento não fazem parte desta soma.',
+              style: tt.bodySmall,
+            ),
             if (p.lista('lancamentos').length > 30)
               Text('Mostrando os 30 mais recentes. Os demais estão nos documentos oficiais.', style: tt.bodySmall),
             for (final g in grupo)

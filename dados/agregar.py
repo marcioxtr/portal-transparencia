@@ -336,6 +336,15 @@ def salvar_fornecedores(ano, fornecedores, meses):
         'fornecedores': fornecedores,
     }
     (pasta / f'{ano}.json').write_text(json.dumps(det, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    n = reindexar_fornecedores()
+    log(f'ok → fornecedores/{ano}.json ({len(fornecedores)} empresas) e índice ({n} empresas)')
+
+
+def reindexar_fornecedores():
+    """Refaz dados/fornecedores.json a partir de dados/fornecedores/{ano}.json.
+    a = {ano: [empenhado, pago, anulado]}."""
+    raiz = Path(__file__).resolve().parent
+    pasta = raiz / 'fornecedores'
     indice = {}
     for arq in sorted(pasta.glob('[0-9][0-9][0-9][0-9].json')):
         a = arq.stem
@@ -349,15 +358,15 @@ def salvar_fornecedores(ano, fornecedores, meses):
             chave = f['cnpj'] or f['nome']
             item = indice.setdefault(chave, {'n': f['nome'], 'c': f['cnpj'], 'a': {}})
             item['n'] = f['nome']  # nome mais recente
-            item['a'][a] = [f['empenhado'], f['pago']]
+            item['a'][a] = [f['empenhado'], f['pago'], f.get('anulado', 0.0)]
     saida = {
         'geradoEm': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'fonte': 'TCE-SP — despesas da Prefeitura, Câmara, FAE e IPSJBV, lançamento a lançamento',
-        'explicacao': 'Cada empresa (CNPJ) que teve empenho em São João da Boa Vista. a = {ano: [empenhado, pago]}.',
+        'explicacao': 'Cada empresa (CNPJ) que teve empenho em São João da Boa Vista. a = {ano: [empenhado, pago, anulado]}.',
         'empresas': sorted(indice.values(), key=lambda x: x['n']),
     }
     (raiz / 'fornecedores.json').write_text(json.dumps(saida, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    log(f'ok → fornecedores/{ano}.json ({len(fornecedores)} empresas) e índice ({len(indice)} empresas)')
+    return len(indice)
 
 
 if __name__ == '__main__':
