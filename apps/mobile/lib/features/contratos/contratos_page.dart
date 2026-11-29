@@ -456,10 +456,17 @@ class LinhaContrato extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final data = c.data('a');
+    final assinatura = c.data('a');
+    final inicio = c.data('i');
+    final quando = assinatura != null
+        ? dataBr(assinatura)
+        : inicio != null
+            ? 'início ${dataBr(inicio)}'
+            : (c.strOuNulo('ano') ?? '');
+    final doPncp = c.str('fonte') == 'PNCP';
     final empresa = textoSemCpf(c.str('e')) ?? '';
     return ListTile(
-      title: Text('${data == null ? (c.strOuNulo('ano') ?? '') : dataBr(data)} · ${c.str('t')}', style: tt.titleSmall),
+      title: Text('$quando · ${c.str('t')}', style: tt.titleSmall),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 2),
         Row(children: [
@@ -473,6 +480,7 @@ class LinhaContrato extends StatelessWidget {
         if (c.numOuNulo('v') != null)
           Text(reais((c.num_('v') * 100).round()), style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
         Text(c.str('o'), maxLines: 2, overflow: TextOverflow.ellipsis),
+        if (doPncp) Text('Fonte: PNCP (portal nacional, gov.br)', style: tt.labelSmall),
       ]),
       trailing: c.strOuNulo('d') == null
           ? const Icon(Icons.chevron_right)
@@ -481,7 +489,9 @@ class LinhaContrato extends StatelessWidget {
               icon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: () => abrirUrl(Uri.parse(c.str('d')), titulo: c.str('t')),
             ),
-      onTap: () => context.go(Rotas.contrato(c.int_('id'))),
+      onTap: () => doPncp
+          ? abrirUrl(Uri.parse(c.str('d')), titulo: c.str('t'))
+          : context.go(Rotas.contrato(c.int_('id'))),
     );
   }
 }

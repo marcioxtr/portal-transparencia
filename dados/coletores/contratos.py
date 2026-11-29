@@ -15,6 +15,9 @@ from concurrent.futures import ThreadPoolExecutor
 from . import comum
 
 LISTA = comum.SITE + '/contratos'
+PNCP = 'https://pncp.gov.br/api/consulta/v1/contratos'
+CNPJ_PREFEITURA = '46429379000150'
+PNCP_DESDE = (2025, 1)  # o site da Prefeitura parou de publicar em abr/2026
 _ID = re.compile(r'href="/contratos/(\d+)"')
 _CPF = re.compile(r'(?<![\d./-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d./-])')
 
@@ -61,6 +64,56 @@ def detalhe(cid):
     }
 
 
+def _meses(desde):
+    from datetime import date
+    a, m = desde
+    hoje = date.today()
+    while (a, m) <= (hoje.year, hoje.month):
+        yield a, m
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+
+
+def pncp():
+    """Contratos da Prefeitura no PNCP (Portal Nacional de Contratações
+    Públicas, governo federal — obrigatório pela Lei 14.133/2021)."""
+    import calendar
+    import urllib.parse
+    itens, falhas = [], []
+    for a, m in _meses(PNCP_DESDE):
+        ultimo = calendar.monthrange(a, m)[1]
+        pagina = 1
+        while True:
+            q = urllib.parse.urlencode({'dataInicial': f'{a}{m:02d}01', 'dataFinal': f'{a}{m:02d}{ultimo}',
+                                        'cnpjOrgao': CNPJ_PREFEITURA, 'pagina': pagina, 'tamanhoPagina': 50})
+            d = comum.get_json(f'{PNCP}?{q}', tentativas=4)
+            if d is None or 'data' not in d and not d.get('empty'):
+                falhas.append(f'{a}-{m:02d}')
+                break
+            for x in d.get('data') or []:
+                ni = re.sub(r'\D', '', x.get('niFornecedor') or '')
+                ctrl = x.get('numeroControlePNCP') or ''
+                mc = re.match(r'(\d{14})-\d+-0*(\d+)/(\d{4})', ctrl)
+                itens.append({
+                    'id': -int(f"{mc.group(3)}{int(mc.group(2)):06d}") if mc else 0,
+                    't': f"{(x.get('tipoContrato') or {}).get('nome', 'Contrato')} nº {x.get('numeroContratoEmpenho', '')}/{x.get('anoContrato', '')}",
+                    'o': re.sub(r'\s+', ' ', x.get('objetoContrato') or '').strip(),
+                    'e': _CPF.sub(' ', x.get('nomeRazaoSocialFornecedor') or '').strip(),
+                    'c': ni if len(ni) == 14 else '',
+                    'l': x.get('processo') or '',
+                    'v': x.get('valorGlobal'),
+                    'ano': x.get('anoContrato'),
+                    'a': (x.get('dataAssinatura') or '')[:10] or None,
+                    'i': (x.get('dataVigenciaInicio') or '')[:10] or None,
+                    'f': (x.get('dataVigenciaFim') or '')[:10] or None,
+                    'd': f'https://pncp.gov.br/app/contratos/{mc.group(1)}/{mc.group(3)}/{int(mc.group(2))}' if mc else None,
+                    'fonte': 'PNCP',
+                })
+            if d.get('empty') or d.get('paginasRestantes', 0) <= 0:
+                break
+            pagina += 1
+    return itens, falhas
+
+
 def coletar():
     arq = comum.RAIZ / 'contratos.json'
     antigos, completo_antes = {}, False
@@ -91,18 +144,30 @@ def coletar():
             comum.log(f'  página {pagina}: {len(novos)} contratos novos até agora')
             _gravar(arq, {**antigos, **novos}, completo_antes)  # ponto de retomada
         pagina += 1
-    todos = {**antigos, **novos}
+    todos = {k: v for k, v in {**antigos, **novos}.items() if v.get('fonte') != 'PNCP'}
     if not todos:
         return None
-    comum.log(f'  {len(novos)} novos, {len(todos)} no total')
-    return _montar(todos, chegou_ao_fim or completo_antes)
+    # PNCP: soma o que o site não tem (mesma empresa, data e valor = mesmo contrato).
+    chaves = {(c.get('c'), c.get('a'), round(c.get('v') or 0, 2)) for c in todos.values()}
+    do_pncp, falhas = pncp()
+    extras = 0
+    for c in do_pncp:
+        k = (c['c'], c['a'], round(c['v'] or 0, 2))
+        if c['id'] and k not in chaves:
+            chaves.add(k)
+            todos[c['id']] = c
+            extras += 1
+    comum.log(f'  site: {len(novos)} novos; PNCP: {extras} a mais; total {len(todos)}; meses do PNCP que falharam: {falhas or "nenhum"}')
+    r = _montar(todos, chegou_ao_fim or completo_antes)
+    r['pncpFalhas'] = falhas
+    return r
 
 
 def _montar(todos, completo):
-    lista = sorted(todos.values(), key=lambda c: (c.get('a') or f"{c.get('ano') or 0}-00-00", c['id']), reverse=True)
+    lista = sorted(todos.values(), key=lambda c: (c.get('a') or c.get('i') or f"{c.get('ano') or 0}-00-00", c['id']), reverse=True)
     return {
         'geradoEm': comum.agora(),
-        'fonte': f'{LISTA} (site oficial da Prefeitura)',
+        'fonte': f'{LISTA} (site oficial da Prefeitura) e PNCP — Portal Nacional de Contratações Públicas (gov.br)',
         'completo': completo,
         'explicacao': 't título, o objeto, e contratado, c CNPJ, l licitação, v valor, a assinatura, i início, f fim, d documento',
         'contratos': lista,
