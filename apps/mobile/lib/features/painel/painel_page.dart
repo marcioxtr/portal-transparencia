@@ -28,7 +28,7 @@ class PainelPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: const BotaoMenu(),
+        leading: Navigator.of(context).canPop() ? const BackButton() : const BotaoMenu(),
         titleSpacing: 0,
         title: Row(
           children: [

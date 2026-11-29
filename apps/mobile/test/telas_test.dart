@@ -29,6 +29,7 @@ void main() {
   const telas = <String, String>{
     Rotas.inicio: 'Entrou',
     Rotas.obras: 'Obras',
+    '/dinheiro': 'Quanto dinheiro entrou?',
     Rotas.camara: 'Vereadores',
     Rotas.avalie: 'Arraste para a direita',
     Rotas.resultados: 'preparação',

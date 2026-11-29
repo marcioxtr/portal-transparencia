@@ -230,12 +230,13 @@ class FotoVereador extends StatelessWidget {
         ? fallback
         : Image.network(url!.replaceFirst('http://', 'https://'),
             fit: BoxFit.cover,
+            alignment: const Alignment(0, -0.35),
             errorBuilder: (_, __, ___) => fallback,
             loadingBuilder: (_, child, p) => p == null ? child : fallback,
           );
     final img = id == null
         ? rede()
-        : Image.asset('assets/fotos/vereadores/$id.jpg', fit: BoxFit.cover, errorBuilder: (_, __, ___) => rede());
+        : Image.asset('assets/fotos/vereadores/$id.jpg', fit: BoxFit.cover, alignment: const Alignment(0, -0.35), errorBuilder: (_, __, ___) => rede());
     return tamanho == null ? img : SizedBox(width: tamanho, height: tamanho, child: img);
   }
 }
@@ -284,7 +285,8 @@ class FotoPessoa extends StatelessWidget {
     final arquivo = url!.split('/').last;
     return Image.asset('assets/fotos/$pasta/$arquivo',
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback));
+        alignment: const Alignment(0, -0.35),
+        errorBuilder: (_, __, ___) => Image.network(url!, fit: BoxFit.cover, alignment: const Alignment(0, -0.35), errorBuilder: (_, __, ___) => fallback));
   }
 }
 

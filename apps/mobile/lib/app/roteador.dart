@@ -22,6 +22,7 @@ import '../features/documentos/pasta_page.dart';
 import '../features/emendas/emenda_detalhe_page.dart';
 import '../features/emendas/emendas_page.dart';
 import '../features/glossario/glossario_page.dart';
+import '../features/inicio/inicio_page.dart';
 import '../features/indicadores/comparar_page.dart';
 import '../features/indicadores/mudancas_page.dart';
 import '../features/indicadores/semaforo_page.dart';
@@ -125,7 +126,7 @@ final roteadorProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => Casca(shell: shell),
         branches: [
           StatefulShellBranch(routes: [
-            GoRoute(path: Rotas.inicio, builder: (_, __) => const PainelPage()),
+            GoRoute(path: Rotas.inicio, builder: (_, __) => const InicioPage()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Rotas.buscar, builder: (_, __) => const BuscaPage()),
@@ -212,6 +213,7 @@ final roteadorProvider = Provider<GoRouter>((ref) {
           return _suave(s, VideoPage(url: url, titulo: titulo));
         },
       ),
+      GoRoute(path: '/dinheiro', pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PainelPage()))),
       GoRoute(path: Rotas.pessoal, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PessoalPage()))),
       GoRoute(path: Rotas.mapaSite, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: MapaSitePage()))),
       GoRoute(path: Rotas.cidade, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: CidadePage()))),

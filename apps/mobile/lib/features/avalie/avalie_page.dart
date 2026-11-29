@@ -258,6 +258,7 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
                 onPressed: sair),
         ],
       ),
+      backgroundColor: const Color(0xFFF6F1FF),
       body: Async(
         valor: dados,
         aoTentarDeNovo: () => ref.invalidate(dadosProvider('camara')),
@@ -269,8 +270,7 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'Avalie o trabalho de quem foi eleito pelo voto. Arraste para a direita se aprova, '
-                  'para a esquerda se não aprova. Os números do cartão vêm da Câmara e do TSE.',
+                  'Arraste para a direita se aprova o trabalho, para a esquerda se não aprova.',
                   style: tt.bodyMedium,
                 ),
               ),
@@ -367,19 +367,34 @@ class _BotaoVoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Material(
-        color: cor.withValues(alpha: 0.12),
-        shape: CircleBorder(side: BorderSide(color: cor, width: 2)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Icon(icone, color: cor, size: 30)),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+                color: cor.withValues(alpha: 0.35),
+                blurRadius: 18,
+                offset: const Offset(0, 6))
+          ],
+        ),
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Icon(icone, color: cor, size: 34)),
+          ),
         ),
       ),
       const SizedBox(height: 6),
-      Text(rotulo, style: Theme.of(context).textTheme.labelLarge),
+      Text(rotulo,
+          style: Theme.of(context)
+              .textTheme
+              .labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700)),
     ]);
   }
 }
@@ -502,84 +517,125 @@ class _Carta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tt = Theme.of(context).textTheme;
     final meuVoto = ref.watch(meusVotosProvider).value?[eleito.id];
-    return CartaoVidro(
-      padding: EdgeInsets.zero,
-      raio: 24,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          flex: 6,
-          child: eleito.idVereador != null
+    final branco = tt.bodyMedium?.copyWith(color: Colors.white);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(color: Color(0xFF1E1B3A)),
+        child: Stack(fit: StackFit.expand, children: [
+          // Foto ocupando a carta inteira.
+          eleito.idVereador != null
               ? FotoVereador(url: eleito.foto, nome: eleito.nome)
               : FotoPessoa(
                   url: eleito.foto, nome: eleito.nome, pasta: eleito.pastaFoto),
-        ),
-        Expanded(
-          flex: 5,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(
-                    child: Text(eleito.nome,
-                        style: tt.headlineSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis)),
-                if (eleito.partido != null)
-                  Text(eleito.partido!,
-                      style: tt.titleMedium?.copyWith(
-                          color: Cores.primaria, fontWeight: FontWeight.w800)),
-              ]),
-              Text(eleito.cargo, style: tt.bodyMedium),
-              if (meuVoto != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                      meuVoto == 'aprova' ? 'Você aprovou' : 'Você não aprovou',
-                      style: tt.labelLarge?.copyWith(
-                          color: meuVoto == 'aprova'
-                              ? Cores.receita
-                              : Cores.despesa)),
-                ),
-              const SizedBox(height: 8),
-              Column(
-                children: [
-                  for (final (r, v) in eleito.fatos)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: Text(r, style: tt.bodySmall)),
-                            const SizedBox(width: 8),
-                            Flexible(
-                                child: Text(v,
-                                    style: tt.bodyMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                    textAlign: TextAlign.right)),
-                          ]),
-                    ),
+          // Degradê para o texto ficar legível sobre a foto.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.35, 0.62, 1],
+                colors: [
+                  Colors.transparent,
+                  Color(0xAA000000),
+                  Color(0xF0000000)
                 ],
               ),
-            ]),
-          ),
-        ),
-        InkWell(
-          onTap: aoVerMais,
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              border: Border(
-                  top: BorderSide(color: Theme.of(context).dividerColor)),
             ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.keyboard_arrow_up_rounded),
-              const SizedBox(width: 6),
-              Flexible(child: Text('Arraste para cima: ver o que fez', style: tt.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            ]),
           ),
-        ),
-      ]),
+          if (meuVoto != null)
+            Positioned(
+              top: 16,
+              right: 16,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: meuVoto == 'aprova' ? Cores.receita : Cores.despesa,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                    meuVoto == 'aprova' ? 'Você aprovou' : 'Você não aprovou',
+                    style: tt.labelLarge?.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 0,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Flexible(
+                      child: Text(eleito.nome,
+                          style: tt.headlineMedium?.copyWith(
+                              color: Colors.white, fontWeight: FontWeight.w800),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    if (eleito.partido != null) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(10)),
+                        child: Text(eleito.partido!,
+                            style: tt.labelLarge?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ]),
+                  Text(eleito.cargo, style: branco),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final (r, v) in eleito.fatos.take(3))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2)),
+                        ),
+                        child: Text('$r: $v',
+                            style:
+                                tt.labelMedium?.copyWith(color: Colors.white),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ]),
+                  InkWell(
+                    onTap: aoVerMais,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.keyboard_arrow_up_rounded,
+                                color: Colors.white),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text('Arraste para cima e veja o que fez',
+                                  style: tt.labelLarge
+                                      ?.copyWith(color: Colors.white),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis),
+                            ),
+                          ]),
+                    ),
+                  ),
+                ]),
+          ),
+        ]),
+      ),
     );
   }
 }
@@ -591,15 +647,23 @@ class _FichaChefe extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tt = Theme.of(context).textTheme;
-    final inicio = int.tryParse(eleito.id.split('-').last) ?? DateTime.now().year;
+    final inicio =
+        int.tryParse(eleito.id.split('-').last) ?? DateTime.now().year;
     final fim = inicio + 3;
     final ind = ref.watch(dadosProvider('indicadores')).value;
     final obrasJ = ref.watch(dadosProvider('obras')).value;
 
     // Mandato (TCE-SP/SICONFI, consolidado em dados/indicadores.json)
-    final mandato = ind?.lista('mandatos').where((m) => m.int_('inicio') == inicio).firstOrNull;
-    final anos = (ind?.lista('anos') ?? const []).where((a) => a.int_('ano') >= inicio && a.int_('ano') <= fim).toList();
-    final lrf = (ind?.lista('lrf') ?? const []).where((l) => l.int_('ano') >= inicio && l.int_('ano') <= fim).toList();
+    final mandato = ind
+        ?.lista('mandatos')
+        .where((m) => m.int_('inicio') == inicio)
+        .firstOrNull;
+    final anos = (ind?.lista('anos') ?? const [])
+        .where((a) => a.int_('ano') >= inicio && a.int_('ano') <= fim)
+        .toList();
+    final lrf = (ind?.lista('lrf') ?? const [])
+        .where((l) => l.int_('ano') >= inicio && l.int_('ano') <= fim)
+        .toList();
     double? mediaFuncao(String nome) {
       final v = [
         for (final a in anos)
@@ -614,28 +678,62 @@ class _FichaChefe extends ConsumerWidget {
       final ano = int.tryParse(o.str('dataInicio').split('-').first) ?? 0;
       return ano >= inicio && ano <= fim;
     }).toList();
-    final concluidas = obras.where((o) => o.str('situacao').toLowerCase().startsWith('conclu')).length;
-    final valorObras = obras.fold<double>(0, (s, o) => s + o.num_('valorContrato'));
+    final concluidas = obras
+        .where((o) => o.str('situacao').toLowerCase().startsWith('conclu'))
+        .length;
+    final valorObras =
+        obras.fold<double>(0, (s, o) => s + o.num_('valorContrato'));
 
     String r(double v) => reaisCurto((v * 100).round());
     final linhas = <(String, String, String?)>[
       if (mandato != null) ...[
-        ('Dinheiro que entrou no mandato', r(mandato.num_('receita')), mandato.bool_('completo') ? null : 'mandato em andamento: soma até agora'),
+        (
+          'Dinheiro que entrou no mandato',
+          r(mandato.num_('receita')),
+          mandato.bool_('completo')
+              ? null
+              : 'mandato em andamento: soma até agora'
+        ),
         ('Dinheiro gasto (pago)', r(mandato.num_('pago')), null),
-        ('Gasto por morador, por ano', reais((mandato.num_('pagoPorHabitanteMedia') * 100).round()), 'média dos anos do mandato'),
+        (
+          'Gasto por morador, por ano',
+          reais((mandato.num_('pagoPorHabitanteMedia') * 100).round()),
+          'média dos anos do mandato'
+        ),
       ],
-      if (mediaFuncao('Saúde') != null) ('Parte do gasto na saúde', '${mediaFuncao('Saúde')!.toStringAsFixed(1)}%', 'a lei exige pelo menos 15% dos impostos'),
-      if (mediaFuncao('Educação') != null) ('Parte do gasto na educação', '${mediaFuncao('Educação')!.toStringAsFixed(1)}%', 'a lei exige pelo menos 25% dos impostos'),
+      if (mediaFuncao('Saúde') != null)
+        (
+          'Parte do gasto na saúde',
+          '${mediaFuncao('Saúde')!.toStringAsFixed(1)}%',
+          'a lei exige pelo menos 15% dos impostos'
+        ),
+      if (mediaFuncao('Educação') != null)
+        (
+          'Parte do gasto na educação',
+          '${mediaFuncao('Educação')!.toStringAsFixed(1)}%',
+          'a lei exige pelo menos 25% dos impostos'
+        ),
       if (lrf.isNotEmpty)
-        ('Gasto com funcionários (último dado)', '${lrf.last.num_('pessoalPercentual').toStringAsFixed(1)}%',
-            'limite da lei: 54% da receita · ${lrf.last.str('periodo')} de ${lrf.last.int_('ano')}'),
-      ('Obras iniciadas no mandato', '${obras.length}', obras.isEmpty ? null : '$concluidas concluídas · ${r(valorObras)} em contratos'),
+        (
+          'Gasto com funcionários (último dado)',
+          '${lrf.last.num_('pessoalPercentual').toStringAsFixed(1)}%',
+          'limite da lei: 54% da receita · ${lrf.last.str('periodo')} de ${lrf.last.int_('ano')}'
+        ),
+      (
+        'Obras iniciadas no mandato',
+        '${obras.length}',
+        obras.isEmpty
+            ? null
+            : '$concluidas concluídas · ${r(valorObras)} em contratos'
+      ),
       for (final (rot, v) in eleito.fatos) (rot, v, null),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context)),
         title: Text(eleito.nome),
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -645,23 +743,29 @@ class _FichaChefe extends ConsumerWidget {
             child: SizedBox(
               width: 110,
               height: 136,
-              child: FotoPessoa(url: eleito.foto, nome: eleito.nome, pasta: eleito.pastaFoto),
+              child: FotoPessoa(
+                  url: eleito.foto, nome: eleito.nome, pasta: eleito.pastaFoto),
             ),
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(eleito.nome, style: tt.headlineSmall),
               Text(eleito.cargo, style: tt.bodyMedium),
               if (eleito.partido != null)
-                Text(eleito.partido!, style: tt.titleMedium?.copyWith(color: Cores.primaria, fontWeight: FontWeight.w800)),
+                Text(eleito.partido!,
+                    style: tt.titleMedium?.copyWith(
+                        color: Cores.primaria, fontWeight: FontWeight.w800)),
             ]),
           ),
         ]),
         const SizedBox(height: 16),
         Text('O que aconteceu no mandato $inicio–$fim', style: tt.titleLarge),
         const SizedBox(height: 4),
-        Text('Números oficiais da cidade durante esta gestão, para ajudar no seu voto.', style: tt.bodyMedium),
+        Text(
+            'Números oficiais da cidade durante esta gestão, para ajudar no seu voto.',
+            style: tt.bodyMedium),
         const SizedBox(height: 8),
         for (final (i, (rot, valor, nota)) in linhas.indexed) ...[
           if (i > 0) const Divider(height: 1),
@@ -669,13 +773,16 @@ class _FichaChefe extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(rot, style: tt.bodyLarge),
-                  if (nota != null) Text(nota, style: tt.bodySmall),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(rot, style: tt.bodyLarge),
+                      if (nota != null) Text(nota, style: tt.bodySmall),
+                    ]),
               ),
               const SizedBox(width: 12),
-              Text(valor, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text(valor,
+                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ]),
           ),
         ],
@@ -686,11 +793,16 @@ class _FichaChefe extends ConsumerWidget {
           for (final o in obras.take(8))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(
-                  o.str('situacao').toLowerCase().startsWith('conclu') ? Icons.check_circle : Icons.construction,
+                  o.str('situacao').toLowerCase().startsWith('conclu')
+                      ? Icons.check_circle
+                      : Icons.construction,
                   size: 20,
-                  color: o.str('situacao').toLowerCase().startsWith('conclu') ? Cores.verde : Cores.laranja,
+                  color: o.str('situacao').toLowerCase().startsWith('conclu')
+                      ? Cores.verde
+                      : Cores.laranja,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -703,7 +815,9 @@ class _FichaChefe extends ConsumerWidget {
             ),
         ],
         const SizedBox(height: 16),
-        Text('Fontes: TSE (eleição), TCE-SP e Tesouro Nacional (contas), site da Prefeitura (obras).', style: tt.bodySmall),
+        Text(
+            'Fontes: TSE (eleição), TCE-SP e Tesouro Nacional (contas), site da Prefeitura (obras).',
+            style: tt.bodySmall),
       ]),
     );
   }

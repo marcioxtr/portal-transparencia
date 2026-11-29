@@ -19,10 +19,10 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
 
     expect(find.text('Tô de Olho'), findsOneWidget);
-    expect(find.textContaining('Para onde vai o dinheiro'), findsOneWidget);
+    expect(find.text('O que você quer saber?'), findsOneWidget);
     // Primeiro cartão do painel (vindo do asset embarcado dados/<ano>.json).
-    expect(find.text('Quanto dinheiro entrou?'), findsOneWidget);
-    expect(find.text('Quanto foi gasto?'), findsOneWidget);
+    expect(find.text('Avalie os eleitos'), findsOneWidget);
+    expect(find.text('Dinheiro da cidade'), findsOneWidget);
 
     // Navegação só pelo menu ☰
     Future<void> abrirPeloMenu(String rotulo) async {

@@ -37,37 +37,47 @@ class MenuLateral extends StatelessWidget {
                 SvgPicture.asset('assets/logo/logo.svg', height: 44),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Tô de Olho', style: tt.titleLarge),
-                    Text('Transparência na palma da mão', style: tt.bodySmall),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Tô de Olho', style: tt.titleLarge),
+                        Text('Transparência na palma da mão',
+                            style: tt.bodySmall),
+                      ]),
                 ),
               ]),
             ),
-            _Secao('Entender'),
-            _Item(Icons.dashboard_rounded, 'Painel: para onde vai o dinheiro', () => ir(Rotas.inicio)),
-            _Item(Icons.compare_arrows_rounded, 'Comparar anos e mandatos', () => empurrar(Rotas.comparar)),
-            _Item(Icons.traffic_rounded, 'Saúde, educação e pessoal: limites da lei', () => empurrar(Rotas.indicadores)),
-            _Item(Icons.change_circle_outlined, 'O que mudou de um ano para o outro', () => empurrar(Rotas.mudancas)),
-            _Item(Icons.location_city_outlined, 'Comparar com cidades vizinhas', () => empurrar(Rotas.vizinhos)),
-            _Item(Icons.help_outline_rounded, 'O que significa? (glossário)', () => empurrar(Rotas.glossario)),
-            _Secao('Acompanhar'),
-            _Item(Icons.construction_outlined, 'Obras no mapa', () => empurrar(Rotas.obras)),
-            _Item(Icons.how_to_vote_outlined, 'Câmara: vereadores, votos, sessões e leis', () => empurrar(Rotas.camara)),
-            _Item(Icons.badge_outlined, 'Salários: prefeito, vereadores, servidores', () => empurrar(Rotas.pessoal)),
-            _Item(Icons.campaign_outlined, 'Avisos da cidade (trânsito, coleta, eventos)', () => empurrar(Rotas.avisos)),
-            _Item(Icons.newspaper_outlined, 'Notícias por departamento', () => empurrar(Rotas.noticias)),
-            _Secao('Consultar'),
+            _Secao('Principal'),
+            _Item(Icons.home_rounded, 'Início', () => ir(Rotas.inicio)),
+            _Item(Icons.thumbs_up_down_rounded, 'Avalie os eleitos',
+                () => empurrar(Rotas.avalie)),
+            _Item(Icons.payments_rounded, 'Dinheiro da cidade',
+                () => empurrar('/dinheiro')),
+            _Item(Icons.how_to_vote_rounded, 'Vereadores e prefeito',
+                () => empurrar(Rotas.camara)),
+            _Item(Icons.construction_rounded, 'Obras',
+                () => empurrar(Rotas.obras)),
+            _Item(
+                Icons.badge_rounded, 'Salários', () => empurrar(Rotas.pessoal)),
+            _Item(Icons.record_voice_over_rounded, 'Cobrar a Prefeitura',
+                () => empurrar(Rotas.cobrar)),
+            _Secao('Mais'),
+            _Item(Icons.description_outlined, 'Contratos',
+                () => ir(Rotas.contratos)),
+            _Item(Icons.account_balance_outlined, 'Emendas parlamentares',
+                () => ir(Rotas.emendas)),
+            _Item(Icons.folder_outlined, 'Documentos (balancetes, folha…)',
+                () => ir(Rotas.documentos)),
             _Item(Icons.search_rounded, 'Buscar', () => ir(Rotas.buscar)),
-            _Item(Icons.description_outlined, 'Contratos', () => ir(Rotas.contratos)),
-            _Item(Icons.gavel_outlined, 'Chamamentos e contratações sem disputa', () => empurrar(Rotas.licitacoes)),
-            _Item(Icons.account_balance_outlined, 'Emendas parlamentares', () => ir(Rotas.emendas)),
-            _Item(Icons.folder_outlined, 'Documentos (balancetes, folha…)', () => ir(Rotas.documentos)),
-            _Item(Icons.local_hospital_outlined, 'Serviços: saúde, escolas, departamentos', () => empurrar(Rotas.servicos)),
-            _Secao('Agir'),
-            _Item(Icons.thumbs_up_down_outlined, 'Aprovo ou não aprovo? Avalie os eleitos', () => empurrar(Rotas.avalie)),
-            _Item(Icons.record_voice_over_outlined, 'Cobrar a Prefeitura', () => empurrar(Rotas.cobrar)),
-            _Item(Icons.groups_outlined, 'Participar dos conselhos', () => empurrar(Rotas.conselhos)),
+            _Item(Icons.campaign_outlined, 'Avisos da cidade',
+                () => empurrar(Rotas.avisos)),
+            _Item(Icons.local_hospital_outlined, 'Saúde, escolas e contatos',
+                () => empurrar(Rotas.servicos)),
+            _Item(Icons.compare_arrows_rounded, 'Comparar anos e mandatos',
+                () => empurrar(Rotas.comparar)),
+            _Item(Icons.help_outline_rounded, 'O que significa? (glossário)',
+                () => empurrar(Rotas.glossario)),
+            _MaisOpcoes(empurrar: empurrar),
             _Secao('No site oficial'),
             _Link(Icons.receipt_long_outlined, '2ª via de IPTU e certidões',
                 'https://pm-saojoao.smarapd.com.br/portalservicosweb'),
@@ -78,12 +88,48 @@ class MenuLateral extends StatelessWidget {
             _Link(Icons.delete_outline, 'Coleta seletiva e Cata-Treco',
                 'https://www.saojoao.sp.gov.br/servicos/coleta-seletiva'),
             const Divider(height: 24),
-            _Item(Icons.map_outlined, 'Mapa completo do site oficial', () => empurrar(Rotas.mapaSite)),
-            _Item(Icons.info_outline, 'Sobre o app', () => empurrar(Rotas.sobre)),
-            _Link(Icons.code, 'Código-fonte (GitHub)', 'https://github.com/marcioxtr/portal-transparencia'),
+            _Item(Icons.map_outlined, 'Mapa completo do site oficial',
+                () => empurrar(Rotas.mapaSite)),
+            _Item(
+                Icons.info_outline, 'Sobre o app', () => empurrar(Rotas.sobre)),
+            _Link(Icons.code, 'Código-fonte (GitHub)',
+                'https://github.com/marcioxtr/portal-transparencia'),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Itens menos usados, recolhidos para não poluir o menu.
+class _MaisOpcoes extends StatelessWidget {
+  const _MaisOpcoes({required this.empurrar});
+  final void Function(String) empurrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      leading: const Icon(Icons.more_horiz_rounded),
+      title: const Text('Outras informações'),
+      shape: const Border(),
+      children: [
+        _Item(Icons.newspaper_outlined, 'Notícias da Prefeitura',
+            () => empurrar(Rotas.noticias)),
+        _Item(Icons.groups_outlined, 'Conselhos municipais',
+            () => empurrar(Rotas.conselhos)),
+        _Item(Icons.gavel_outlined, 'Contratações sem disputa',
+            () => empurrar(Rotas.licitacoes)),
+        _Item(
+            Icons.traffic_rounded,
+            'Limites da lei (saúde, educação, pessoal)',
+            () => empurrar(Rotas.indicadores)),
+        _Item(
+            Icons.change_circle_outlined,
+            'O que mudou de um ano para o outro',
+            () => empurrar(Rotas.mudancas)),
+        _Item(Icons.location_city_outlined, 'Comparar com cidades vizinhas',
+            () => empurrar(Rotas.vizinhos)),
+      ],
     );
   }
 }
@@ -95,7 +141,10 @@ class _Secao extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
         child: Text(t.toUpperCase(),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 1.2)),
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(letterSpacing: 1.2)),
       );
 }
 
