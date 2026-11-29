@@ -10,6 +10,7 @@ LGPD: CPF de contratado pessoa física nunca é gravado.
 import html as H
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from . import comum
 
@@ -79,10 +80,10 @@ def coletar():
             break
         ids_antes = ids
         faltam = [i for i in ids if i not in antigos and i not in novos]
-        for i in faltam:
-            d = detalhe(i)
-            if d:
-                novos[i] = d
+        with ThreadPoolExecutor(max_workers=4) as ex:  # 4 por vez: rápido sem sobrecarregar o site
+            for i, d in zip(faltam, ex.map(detalhe, faltam)):
+                if d:
+                    novos[i] = d
         if completo_antes and not faltam:
             chegou_ao_fim = True
             break  # já conhecemos tudo a partir daqui
