@@ -37,6 +37,8 @@ flutter:
   assets:
     - assets/logo/logo.svg
     - assets/dados/
+    - assets/fotos/vereadores/
+    - assets/fotos/prefeitos/
 
 # Ícones das lojas gerados a partir de assets/logo/*.png (ver docs/brand/).
 # Rodar: dart run flutter_launcher_icons

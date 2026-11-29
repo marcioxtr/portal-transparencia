@@ -38,12 +38,14 @@ jobs:
           mkdir -p apps/mobile/assets/dados && cp dados/*.json apps/mobile/assets/dados/
       - name: Coletores (obras, câmara, avisos, notícias, licitações, serviços, indicadores)
         continue-on-error: true
-        run: python3 -I dados/coletar.py
+        run: |
+          python3 -I dados/coletar.py
+          mkdir -p apps/mobile/assets/fotos/vereadores && cp dados/fotos/vereadores/*.jpg apps/mobile/assets/fotos/vereadores/ || true
       - name: Commit se mudou
         run: |
           git config user.name 'agregador-bot'
           git config user.email 'agregador-bot@users.noreply.github.com'
-          git add dados/*.json dados/vizinhos-cache/*.json dados/fotos apps/mobile/assets/dados/*.json
+          git add dados/*.json dados/vizinhos-cache/*.json dados/fotos apps/mobile/assets/fotos apps/mobile/assets/dados/*.json
           if git diff --cached --quiet; then echo "sem mudanças"; exit 0; fi
           git commit -m "dados: atualização automática $(date -u +%Y-%m-%d)"
           git push

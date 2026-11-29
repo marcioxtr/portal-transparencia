@@ -223,14 +223,68 @@ class FotoVereador extends StatelessWidget {
         style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Cores.primaria),
       ),
     );
-    final img = url == null
+    // Foto embutida no app (assets/fotos/vereadores/<id>.jpg) primeiro: abre
+    // sem internet. Se for um vereador novo, ainda sem cópia local, busca na rede.
+    final id = url == null ? null : RegExp(r'/(\d+)\.jpg$').firstMatch(url!)?.group(1);
+    Widget rede() => url == null
         ? fallback
         : Image.network(url!.replaceFirst('http://', 'https://'),
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => fallback,
             loadingBuilder: (_, child, p) => p == null ? child : fallback,
           );
+    final img = id == null
+        ? rede()
+        : Image.asset('assets/fotos/vereadores/$id.jpg', fit: BoxFit.cover, errorBuilder: (_, __, ___) => rede());
     return tamanho == null ? img : SizedBox(width: tamanho, height: tamanho, child: img);
+  }
+}
+
+/// Foto + nome de prefeito/vice (fotos oficiais do TSE, embutidas no app).
+class _Chefe extends StatelessWidget {
+  const _Chefe({required this.cargo, required this.nome, this.partido, this.foto});
+  final String cargo, nome;
+  final String? partido, foto;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: AspectRatio(aspectRatio: 0.8, child: FotoPessoa(url: foto, nome: nome, pasta: 'prefeitos')),
+      ),
+      const SizedBox(height: 6),
+      Text(cargo, style: tt.labelMedium),
+      Text(nome, style: tt.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+      if (partido != null) Text(partido!, style: tt.labelMedium?.copyWith(color: Cores.primaria, fontWeight: FontWeight.w700)),
+    ]);
+  }
+}
+
+/// Foto de pessoa: cópia embutida em `assets/fotos/PASTA/ARQUIVO` primeiro,
+/// internet depois, iniciais se nada existir.
+class FotoPessoa extends StatelessWidget {
+  const FotoPessoa({super.key, required this.url, required this.nome, required this.pasta});
+  final String? url;
+  final String nome;
+  final String pasta;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      color: Cores.primaria.withValues(alpha: 0.15),
+      alignment: Alignment.center,
+      child: Text(
+        nome.trim().isEmpty ? '?' : nome.trim().split(RegExp(r'\s+')).map((p) => p[0]).take(2).join().toUpperCase(),
+        style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Cores.primaria),
+      ),
+    );
+    if (url == null) return fallback;
+    final arquivo = url!.split('/').last;
+    return Image.asset('assets/fotos/$pasta/$arquivo',
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback));
   }
 }
 
@@ -535,13 +589,20 @@ class _Gestoes extends ConsumerWidget {
                     ],
                   ]),
                   const SizedBox(height: 8),
-                  Campo(
-                    'Prefeito(a)',
-                    g['prefeito'] is Map
-                        ? '${(g['prefeito'] as Map)['nome']} (${(g['prefeito'] as Map)['partido'] ?? '—'})'
-                        : 'nome não disponível na fonte automática',
-                    selecionavel: false,
-                  ),
+                  if (g.strOuNulo('prefeito') != null)
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: _Chefe(cargo: 'Prefeito(a)', nome: g.str('prefeito'), partido: g.strOuNulo('prefeitoPartido'), foto: g.strOuNulo('prefeitoFoto'))),
+                      const SizedBox(width: 12),
+                      Expanded(child: _Chefe(cargo: 'Vice-prefeito(a)', nome: g.str('vice'), partido: g.strOuNulo('vicePartido'), foto: g.strOuNulo('viceFoto'))),
+                    ])
+                  else
+                    const Campo('Prefeito(a)', 'nome ainda não disponível na fonte oficial', selecionavel: false),
+                  if (g.strOuNulo('fonteGestao') != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('Fonte: ${g.str('fonteGestao')}', style: tt.bodySmall),
+                    ),
+                  const SizedBox(height: 8),
                   Row(children: [
                     Expanded(child: Campo('Sessões', '${g.int_('sessoes')}', selecionavel: false)),
                     Expanded(child: Campo('Matérias', '${g.int_('materias')}', selecionavel: false)),

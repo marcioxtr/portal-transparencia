@@ -19,6 +19,7 @@ from coletores import comum  # noqa: E402
 COLETORES = [
     'obras',        # obras públicas georreferenciadas (site)
     'camara',       # vereadores, sessões, matérias, votos, leis (SAPL)
+    'gestoes',      # prefeitos, vices e vereadores eleitos com foto (TSE dados abertos)
     'avisos',       # interdições, alterações de trânsito, coleta, eventos, agenda dos conselhos (site)
     'noticias',     # últimas notícias por departamento (RSS + site)
     'licitacoes',   # chamamentos públicos e inexigibilidades (site)
