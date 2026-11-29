@@ -20,6 +20,7 @@ COLETORES = [
     'obras',        # obras públicas georreferenciadas (site)
     'camara',       # vereadores, sessões, matérias, votos, leis (SAPL)
     'gestoes',      # prefeitos, vices e vereadores eleitos com foto (TSE dados abertos)
+    'despesas_do_dia',  # PDF oficial das despesas de cada dia (2011–2022), para provar cada empenho
     'diarias',      # diárias e viagens pagas ao prefeito e ao vice eleitos (planilhas da Prefeitura)
     'avisos',       # interdições, alterações de trânsito, coleta, eventos, agenda dos conselhos (site)
     'noticias',     # últimas notícias por departamento (RSS + site)

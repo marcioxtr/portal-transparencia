@@ -193,6 +193,24 @@ class _AnoState extends ConsumerState<_Ano> {
   }
 }
 
+/// PDF "Despesas realizadas" do dia do empenho. Só para a Prefeitura: Câmara,
+/// FAE e IPSJBV têm contabilidade própria e não entram nesse relatório.
+String? _pdfDoDia(Map<String, dynamic> e, Map<String, dynamic> dias) {
+  if (!e.str('orgao').toUpperCase().startsWith('PREFEITURA')) return null;
+  final p = e.str('data').split('/');
+  if (p.length != 3) return null;
+  return dias['${p[2]}-${p[1]}-${p[0]}'] as String?;
+}
+
+/// Texto do pedido pela Lei de Acesso à Informação (Lei 12.527/2011) para
+/// receber a nota de empenho e os comprovantes de um pagamento.
+String pedidoNotaEmpenho(Map<String, dynamic> e, String empresa, String cnpj) =>
+    'Com base na Lei de Acesso à Informação (Lei nº 12.527/2011), solicito cópia da nota de empenho '
+    'nº ${e.str('nr')}, emitida em ${e.str('data')} pela ${e.str('orgao')}, no valor de '
+    '${reais((e.num_('valor') * 100).round())}, em favor de ${semCpf(empresa)} (CNPJ ${formatarCnpj(cnpj)}), '
+    'bem como da nota fiscal, da liquidação e do comprovante de pagamento correspondentes, '
+    'e do processo de contratação (dispensa, inexigibilidade, licitação ou contrato) que originou a despesa.';
+
 class _Empenhos extends ConsumerWidget {
   const _Empenhos({required this.ano, required this.cnpj});
   final String ano, cnpj;
@@ -201,22 +219,43 @@ class _Empenhos extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tt = Theme.of(context).textTheme;
     final det = ref.watch(dadosProvider('fornecedores/$ano'));
+    // Data → PDF oficial "Despesas realizadas" da Prefeitura (2011–2022).
+    final diasPdf = ref.watch(dadosProvider('despesas_do_dia')).value?.mapa('dias') ?? const {};
     return det.when(
       loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
       error: (_, __) => const Padding(padding: EdgeInsets.all(12), child: Text('Sem conexão para carregar os empenhos.')),
       data: (j) {
         final f = j.lista('fornecedores').where((x) => x.str('cnpj') == cnpj).toList();
+        final nomeEmpresa = f.isEmpty ? '' : f.first.str('nome');
         final empenhos = [for (final x in f) ...x.lista('empenhos')];
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Divider(),
-          for (final e in empenhos)
+          for (final e in empenhos) ...[
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(reais((e.num_('valor') * 100).round()), style: tt.titleSmall),
               subtitle: Text('Empenho nº ${e.str('nr')} · ${e.str('data')}\n${e.str('orgao')}'),
               isThreeLine: true,
+              trailing: TextButton.icon(
+                icon: const Icon(Icons.mail_outline, size: 18),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                label: const Text('Pedir\ndocumento', textAlign: TextAlign.center),
+                onPressed: () => context.push('/cobrar', extra: pedidoNotaEmpenho(e, nomeEmpresa, cnpj)),
+              ),
             ),
+            if (_pdfDoDia(e, diasPdf) case final url?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text('Documento oficial de ${e.str('data')} — empenho nº ${e.str('nr').split('-').first}',
+                      textAlign: TextAlign.left),
+                  onPressed: () => abrirUrl(Uri.parse(url),
+                      titulo: 'Despesas de ${e.str('data')} — procure o empenho ${e.str('nr').split('-').first}'),
+                ),
+              ),
+          ],
           const SizedBox(height: 6),
           FilledButton.tonalIcon(
             icon: const Icon(Icons.verified_outlined, size: 18),

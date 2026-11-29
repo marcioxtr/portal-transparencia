@@ -38,10 +38,10 @@ def _abridor():
     return op
 
 
-def listar_arquivos():
+def listar_arquivos(pasta=PASTA):
     """A árvore do eCrie só mostra os arquivos depois de "abrir" uma pasta
     (postback ASP.NET). Um postback devolve a árvore inteira."""
-    base = CLIENTE + 'Default.aspx?' + urllib.parse.urlencode({'pasta': PASTA})
+    base = CLIENTE + 'Default.aspx?' + urllib.parse.urlencode({'pasta': pasta})
     op = _abridor()
     pagina = op.open(base, timeout=90).read().decode('utf-8', 'ignore')
     acao = H.unescape(re.search(r'<form[^>]*action="([^"]*)"', pagina).group(1))
@@ -52,7 +52,7 @@ def listar_arquivos():
         return []
     campos['__EVENTTARGET'] = 'tvArquivos'
     campos['__EVENTARGUMENT'] = ('sF:*|*Produtos*|*ecrie.com.br*|*home*|*_arq*|*41*|*'
-                                 + PASTA.replace('/', '*|*') + '*|*' + pastas[-1])
+                                 + pasta.replace('/', '*|*') + '*|*' + pastas[-1])
     op.addheaders = [('User-Agent', UA), ('Referer', base)]
     arvore = op.open(urllib.parse.urljoin(base, acao), urllib.parse.urlencode(campos).encode(),
                      timeout=120).read().decode('utf-8', 'ignore')
