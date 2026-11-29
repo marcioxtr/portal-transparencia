@@ -7,7 +7,8 @@ import '../../app/roteador.dart';
 import '../../data/providers.dart';
 import '../../widgets/botao_menu.dart';
 import '../../widgets/comuns.dart';
-import '../contratos/contratos_page.dart' show ItemContrato;
+import '../../data/dados_remotos.dart';
+import '../contratos/contratos_page.dart' show ItemContrato, LinhaContrato, filtrarContratos;
 import '../empresas/empresas.dart' show BlocoEmpresas;
 
 /// Busca unificada: um campo, várias fontes.
@@ -119,6 +120,39 @@ class _Resultados extends ConsumerWidget {
     final porEmpresa =
         ref.watch(contratosProvider(FiltroContratos(razaoSocial: termo)));
     final emendas = ref.watch(todasEmendasProvider);
+    final indice = ref.watch(dadosProvider('contratos')).value;
+    if (indice != null && indice.lista('contratos').isNotEmpty) {
+      final porObj = filtrarContratos(indice, FiltroContratos(objeto: termo));
+      final porEmp = filtrarContratos(indice, FiltroContratos(razaoSocial: termo));
+      final vistos = <int>{};
+      final achados = [...porEmp, ...porObj].where((c) => vistos.add(c.int_('id'))).toList()
+        ..sort((a, b) => b.str('a').compareTo(a.str('a')));
+      return ListView(padding: const EdgeInsets.only(bottom: 16), children: [
+        BlocoEmpresas(termo: termo),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+          child: Row(children: [
+            Expanded(
+              child: Text('Contratos com "$termo" (${achados.length}) — mais recentes primeiro',
+                  style: Theme.of(context).textTheme.titleSmall),
+            ),
+            if (achados.length > 8)
+              TextButton(
+                onPressed: () {
+                  ref.read(filtroContratosProvider.notifier).definir(
+                      porEmp.length >= porObj.length ? FiltroContratos(razaoSocial: termo) : FiltroContratos(objeto: termo));
+                  context.go(Rotas.contratos);
+                },
+                child: const Text('Ver todos'),
+              ),
+          ]),
+        ),
+        if (achados.isEmpty)
+          Padding(padding: const EdgeInsets.all(16), child: Text('Nenhum contrato com "$termo".')),
+        for (final c in achados.take(8)) LinhaContrato(c: c),
+        _BlocoEmendas(termo: termo, valor: emendas),
+      ]);
+    }
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),

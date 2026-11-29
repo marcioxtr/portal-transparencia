@@ -78,8 +78,8 @@ class _Detalhe extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Campo('O que foi contratado', c.objeto),
-        Campo('Contratado', c.contratado),
-        Campo('CPF/CNPJ', c.cpfCnpj),
+        Campo('Contratado', textoSemCpf(c.contratado)),
+        Campo('CPF/CNPJ', cnpjOuProtegido(c.cpfCnpj)),
         Campo('Licitação', c.licitacao),
         const Divider(height: 24),
         Row(

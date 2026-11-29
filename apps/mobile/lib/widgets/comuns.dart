@@ -240,3 +240,20 @@ class Aviso extends StatelessWidget {
     );
   }
 }
+
+// ── LGPD ───────────────────────────────────────────────────────────────────
+
+final _cpfNoTexto = RegExp(r'(?<![\d./-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d./-])');
+
+/// CNPJ aparece; CPF nunca (LGPD). Usado em contratos e obras, cujo site
+/// publica o CPF quando o contratado é pessoa física.
+String? cnpjOuProtegido(String? doc) {
+  if (doc == null || doc.trim().isEmpty) return null;
+  final d = doc.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11 || (d.length < 12 && _cpfNoTexto.hasMatch(doc))) return 'pessoa física (CPF protegido pela LGPD)';
+  return doc;
+}
+
+/// Remove qualquer número de CPF de um texto (ex.: nome de empresa individual).
+String? textoSemCpf(String? s) =>
+    s?.replaceAll(_cpfNoTexto, ' ').replaceAll(RegExp(r'\s{2,}'), ' ').trim();

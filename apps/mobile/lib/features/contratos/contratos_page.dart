@@ -4,6 +4,7 @@ import 'package:fontes/fontes.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/roteador.dart';
+import '../../data/dados_remotos.dart';
 import '../../data/providers.dart';
 import '../../widgets/botao_menu.dart';
 import '../../widgets/comuns.dart';
@@ -14,7 +15,11 @@ class ContratosPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filtro = ref.watch(filtroContratosProvider);
-    final pagina = ref.watch(contratosProvider(filtro));
+    // Lista completa (dados/contratos.json, atualizada todo dia) ordenada por
+    // data. Se ainda não existir, cai para a busca ao vivo no site.
+    final indice = ref.watch(dadosProvider('contratos')).value;
+    final temIndice = indice != null && indice.lista('contratos').isNotEmpty;
+    final pagina = temIndice ? null : ref.watch(contratosProvider(filtro));
 
     return Scaffold(
       appBar: AppBar(
@@ -36,12 +41,17 @@ class ContratosPage extends ConsumerWidget {
           if (filtro.temFiltro) _ChipsFiltro(filtro: filtro),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => ref.refresh(contratosProvider(filtro).future),
-              child: Async(
-                valor: pagina,
-                aoTentarDeNovo: () => ref.invalidate(contratosProvider(filtro)),
-                dado: (p) => _Lista(pagina: p, filtro: filtro),
-              ),
+              onRefresh: () async {
+                ref.invalidate(dadosProvider('contratos'));
+                if (!temIndice) ref.invalidate(contratosProvider(filtro));
+              },
+              child: temIndice
+                  ? ListaContratosOrdenada(contratos: filtrarContratos(indice, filtro), fonte: indice.str('fonte'))
+                  : Async(
+                      valor: pagina!,
+                      aoTentarDeNovo: () => ref.invalidate(contratosProvider(filtro)),
+                      dado: (p) => _Lista(pagina: p, filtro: filtro),
+                    ),
             ),
           ),
         ],
@@ -318,7 +328,7 @@ class ItemContrato extends ConsumerWidget {
               det.isLoading
                   ? 'carregando empresa…'
                   : (d?.contratado?.isNotEmpty ?? false)
-                      ? d!.contratado!
+                      ? textoSemCpf(d!.contratado)!
                       : 'empresa não informada na página do contrato',
               style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
               maxLines: 2,
@@ -338,6 +348,140 @@ class ItemContrato extends ConsumerWidget {
               onPressed: () => abrirUrl(d!.urlDocumento!, titulo: c.titulo),
             ),
       onTap: () => context.go(Rotas.contrato(c.id)),
+    );
+  }
+}
+
+
+String _norm(String s) {
+  const de = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ';
+  const para = 'AAAAAEEEEIIIIOOOOOUUUUCN';
+  final b = StringBuffer();
+  for (final r in s.toUpperCase().runes) {
+    final c = String.fromCharCode(r);
+    final i = de.indexOf(c);
+    b.write(i >= 0 ? para[i] : c);
+  }
+  return b.toString();
+}
+
+/// Filtra a lista completa de contratos (já ordenada da mais nova para a mais
+/// antiga pelo coletor) com os mesmos filtros da tela.
+List<Map<String, dynamic>> filtrarContratos(Map<String, dynamic> indice, FiltroContratos f) {
+  final objeto = _norm(f.objeto ?? '').split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  final empresa = _norm(f.razaoSocial ?? '').split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  final tipo = _norm(f.tipo ?? '');
+  final tipoCurto = tipo.length > 8 ? tipo.substring(0, 8) : tipo;
+  final numero = (f.numero ?? '').trim();
+  final cnpj = (f.razaoSocial ?? '').replaceAll(RegExp(r'\D'), '');
+  return [
+    for (final c in indice.lista('contratos'))
+      if ((f.ano == null || c.int_('ano') == f.ano || (c.str('a').startsWith('${f.ano}'))) &&
+          (tipo.isEmpty || _norm(c.str('t')).startsWith(tipoCurto)) &&
+          (numero.isEmpty || c.str('t').contains(numero)) &&
+          (objeto.isEmpty || objeto.every(_norm('${c.str('o')} ${c.str('t')}').contains)) &&
+          (empresa.isEmpty ||
+              empresa.every(_norm(c.str('e')).contains) ||
+              (cnpj.length >= 5 && c.str('c').contains(cnpj))))
+        c,
+  ];
+}
+
+/// Lista de contratos já filtrada e em ordem de data (mais novo primeiro).
+class ListaContratosOrdenada extends StatefulWidget {
+  const ListaContratosOrdenada({super.key, required this.contratos, required this.fonte});
+  final List<Map<String, dynamic>> contratos;
+  final String fonte;
+
+  @override
+  State<ListaContratosOrdenada> createState() => _ListaContratosOrdenadaState();
+}
+
+class _ListaContratosOrdenadaState extends State<ListaContratosOrdenada> {
+  int _mostrar = 40;
+
+  @override
+  void didUpdateWidget(ListaContratosOrdenada old) {
+    super.didUpdateWidget(old);
+    if (old.contratos.length != widget.contratos.length) _mostrar = 40;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final itens = widget.contratos;
+    if (itens.isEmpty) {
+      return const Mensagem(
+        icone: Icons.search_off,
+        titulo: 'Nenhum contrato encontrado',
+        texto: 'Tente outros termos ou limpe os filtros.',
+      );
+    }
+    final n = itens.length < _mostrar ? itens.length : _mostrar;
+    return ListView.separated(
+      itemCount: n + 2,
+      separatorBuilder: (_, __) => const Divider(height: 1),
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: Text('${itens.length} contratos · do mais recente para o mais antigo', style: tt.labelLarge),
+          );
+        }
+        if (i == n + 1) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              if (n < itens.length)
+                FilledButton.tonal(
+                  onPressed: () => setState(() => _mostrar += 40),
+                  child: Text('Mostrar mais (${itens.length - n} restantes)'),
+                ),
+              const SizedBox(height: 8),
+              Text('Fonte: ${widget.fonte}', style: tt.bodySmall, textAlign: TextAlign.center),
+            ]),
+          );
+        }
+        return LinhaContrato(c: itens[i - 1]);
+      },
+    );
+  }
+}
+
+/// Um contrato da lista completa: data, número, empresa, valor, objeto e PDF.
+class LinhaContrato extends StatelessWidget {
+  const LinhaContrato({super.key, required this.c});
+  final Map<String, dynamic> c;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final data = c.data('a');
+    final empresa = textoSemCpf(c.str('e')) ?? '';
+    return ListTile(
+      title: Text('${data == null ? (c.strOuNulo('ano') ?? '') : dataBr(data)} · ${c.str('t')}', style: tt.titleSmall),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 2),
+        Row(children: [
+          const Icon(Icons.business_rounded, size: 16),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(empresa.isEmpty ? 'empresa não informada no site' : empresa,
+                style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+        ]),
+        if (c.numOuNulo('v') != null)
+          Text(reais((c.num_('v') * 100).round()), style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(c.str('o'), maxLines: 2, overflow: TextOverflow.ellipsis),
+      ]),
+      trailing: c.strOuNulo('d') == null
+          ? const Icon(Icons.chevron_right)
+          : IconButton(
+              tooltip: 'Ver o documento do contrato',
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: () => abrirUrl(Uri.parse(c.str('d')), titulo: c.str('t')),
+            ),
+      onTap: () => context.go(Rotas.contrato(c.int_('id'))),
     );
   }
 }
