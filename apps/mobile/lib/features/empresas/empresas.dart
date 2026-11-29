@@ -24,6 +24,13 @@ String _semAcento(String s) {
   return b.toString();
 }
 
+final _cpf = RegExp(r'(?<![\d./-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d./-])');
+
+/// Proteção extra: o TCE-SP às vezes grava o CPF do dono no nome de empresas
+/// individuais. CPF nunca aparece no app.
+String semCpf(String nome) =>
+    nome.replaceAll(_cpf, ' ').replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+
 String formatarCnpj(String c) => c.length == 14
     ? '${c.substring(0, 2)}.${c.substring(2, 5)}.${c.substring(5, 8)}/${c.substring(8, 12)}-${c.substring(12)}'
     : c;
@@ -94,7 +101,7 @@ class _LinhaEmpresa extends StatelessWidget {
     final total = e.mapa('a').values.fold(0.0, (s, v) => s + ((v as List).first as num).toDouble());
     return ListTile(
       leading: const CircleAvatar(child: Icon(Icons.business_rounded)),
-      title: Text(e.str('n'), maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(semCpf(e.str('n')), maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text('CNPJ ${formatarCnpj(e.str('c'))}\n'
           '${reais((total * 100).round())} empenhados · ${anos.length == 1 ? anos.first : '${anos.first} a ${anos.last}'}'),
       isThreeLine: true,
@@ -125,7 +132,7 @@ class EmpresaPage extends ConsumerWidget {
           final anos = e.mapa('a').keys.toList()..sort((a, b) => b.compareTo(a));
           final tt = Theme.of(context).textTheme;
           return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-            Text(e.str('n'), style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(semCpf(e.str('n')), style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
             Text('CNPJ ${formatarCnpj(cnpj)}', style: tt.bodyMedium),
             const SizedBox(height: 12),
             Text(

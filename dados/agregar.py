@@ -309,12 +309,25 @@ def main():
         salvar_fornecedores(ano, fornecedores, meses_desp)
 
 
+_CPF_NO_NOME = re.compile(r'(?<![\d./-])\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?![\d./-])')
+
+
+def sem_cpf(nome):
+    """O TCE-SP grava o CPF do dono no nome de empresas individuais (MEI):
+    'FULANO DE TAL 12345678901'. CPF é dado pessoal — nunca publicar."""
+    limpo = _CPF_NO_NOME.sub(' ', nome or '')
+    limpo = re.sub(r'\s+-\s+-\s+', ' - ', limpo)
+    return re.sub(r'\s{2,}', ' ', limpo).strip(' -–')
+
+
 def salvar_fornecedores(ano, fornecedores, meses):
     """dados/fornecedores/{ano}.json (detalhe com empenhos) e o índice
     dados/fornecedores.json (nome, CNPJ e total por ano) usado pela busca."""
     raiz = Path(__file__).resolve().parent
     pasta = raiz / 'fornecedores'
     pasta.mkdir(exist_ok=True)
+    for f in fornecedores:
+        f['nome'] = sem_cpf(f['nome'])
     det = {
         'ano': ano, 'geradoEm': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         'mesesDisponiveis': meses,
@@ -326,7 +339,13 @@ def salvar_fornecedores(ano, fornecedores, meses):
     indice = {}
     for arq in sorted(pasta.glob('[0-9][0-9][0-9][0-9].json')):
         a = arq.stem
-        for f in json.loads(arq.read_text(encoding='utf-8')).get('fornecedores', []):
+        conteudo = json.loads(arq.read_text(encoding='utf-8'))
+        sujo = any(sem_cpf(f['nome']) != f['nome'] for f in conteudo.get('fornecedores', []))
+        if sujo:  # arquivos gravados antes da limpeza
+            for f in conteudo['fornecedores']:
+                f['nome'] = sem_cpf(f['nome'])
+            arq.write_text(json.dumps(conteudo, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        for f in conteudo.get('fornecedores', []):
             chave = f['cnpj'] or f['nome']
             item = indice.setdefault(chave, {'n': f['nome'], 'c': f['cnpj'], 'a': {}})
             item['n'] = f['nome']  # nome mais recente
