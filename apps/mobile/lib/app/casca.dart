@@ -15,18 +15,25 @@ class Casca extends StatelessWidget {
   /// próprio Scaffold, então `Scaffold.of(context)` não chega até aqui.
   static final chaveScaffold = GlobalKey<ScaffoldState>();
 
-
   @override
   Widget build(BuildContext context) {
-    return FundoVidro(
-      child: Scaffold(
-        key: chaveScaffold,
-        backgroundColor: Colors.transparent,
-        drawer: const MenuLateral(),
-        // A barra ocupa o próprio espaço: nada fica escondido atrás dela.
-        extendBody: false,
-        // Navegação só pelo menu lateral (☰): nada cobre o conteúdo.
-        body: shell,
+    // Botão "voltar" do celular: fora da tela inicial, volta para ela em vez
+    // de fechar o app (ou não fazer nada). Na tela inicial, fecha normalmente.
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && shell.currentIndex != 0) shell.goBranch(0);
+      },
+      child: FundoVidro(
+        child: Scaffold(
+          key: chaveScaffold,
+          backgroundColor: Colors.transparent,
+          drawer: const MenuLateral(),
+          // A barra ocupa o próprio espaço: nada fica escondido atrás dela.
+          extendBody: false,
+          // Navegação só pelo menu lateral (☰): nada cobre o conteúdo.
+          body: shell,
+        ),
       ),
     );
   }

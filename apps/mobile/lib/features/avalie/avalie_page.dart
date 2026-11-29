@@ -591,64 +591,119 @@ class _FichaChefe extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tt = Theme.of(context).textTheme;
+    final inicio = int.tryParse(eleito.id.split('-').last) ?? DateTime.now().year;
+    final fim = inicio + 3;
+    final ind = ref.watch(dadosProvider('indicadores')).value;
+    final obrasJ = ref.watch(dadosProvider('obras')).value;
+
+    // Mandato (TCE-SP/SICONFI, consolidado em dados/indicadores.json)
+    final mandato = ind?.lista('mandatos').where((m) => m.int_('inicio') == inicio).firstOrNull;
+    final anos = (ind?.lista('anos') ?? const []).where((a) => a.int_('ano') >= inicio && a.int_('ano') <= fim).toList();
+    final lrf = (ind?.lista('lrf') ?? const []).where((l) => l.int_('ano') >= inicio && l.int_('ano') <= fim).toList();
+    double? mediaFuncao(String nome) {
+      final v = [
+        for (final a in anos)
+          for (final f in a.lista('funcoesTop'))
+            if (f.str('nome') == nome) f.num_('percentual')
+      ];
+      return v.isEmpty ? null : v.reduce((x, y) => x + y) / v.length;
+    }
+
+    // Obras iniciadas no mandato (site da Prefeitura)
+    final obras = (obrasJ?.lista('obras') ?? const []).where((o) {
+      final ano = int.tryParse(o.str('dataInicio').split('-').first) ?? 0;
+      return ano >= inicio && ano <= fim;
+    }).toList();
+    final concluidas = obras.where((o) => o.str('situacao').toLowerCase().startsWith('conclu')).length;
+    final valorObras = obras.fold<double>(0, (s, o) => s + o.num_('valorContrato'));
+
+    String r(double v) => reaisCurto((v * 100).round());
+    final linhas = <(String, String, String?)>[
+      if (mandato != null) ...[
+        ('Dinheiro que entrou no mandato', r(mandato.num_('receita')), mandato.bool_('completo') ? null : 'mandato em andamento: soma até agora'),
+        ('Dinheiro gasto (pago)', r(mandato.num_('pago')), null),
+        ('Gasto por morador, por ano', reais((mandato.num_('pagoPorHabitanteMedia') * 100).round()), 'média dos anos do mandato'),
+      ],
+      if (mediaFuncao('Saúde') != null) ('Parte do gasto na saúde', '${mediaFuncao('Saúde')!.toStringAsFixed(1)}%', 'a lei exige pelo menos 15% dos impostos'),
+      if (mediaFuncao('Educação') != null) ('Parte do gasto na educação', '${mediaFuncao('Educação')!.toStringAsFixed(1)}%', 'a lei exige pelo menos 25% dos impostos'),
+      if (lrf.isNotEmpty)
+        ('Gasto com funcionários (último dado)', '${lrf.last.num_('pessoalPercentual').toStringAsFixed(1)}%',
+            'limite da lei: 54% da receita · ${lrf.last.str('periodo')} de ${lrf.last.int_('ano')}'),
+      ('Obras iniciadas no mandato', '${obras.length}', obras.isEmpty ? null : '$concluidas concluídas · ${r(valorObras)} em contratos'),
+      for (final (rot, v) in eleito.fatos) (rot, v, null),
+    ];
+
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context)),
+        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
         title: Text(eleito.nome),
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: AspectRatio(
-              aspectRatio: 1,
-              child: FotoPessoa(
-                  url: eleito.foto,
-                  nome: eleito.nome,
-                  pasta: eleito.pastaFoto)),
-        ),
-        const SizedBox(height: 12),
-        Text(eleito.nome, style: tt.headlineSmall),
-        Text(
-            '${eleito.cargo}${eleito.partido != null ? ' · ${eleito.partido}' : ''}',
-            style: tt.bodyMedium),
-        const SizedBox(height: 12),
-        for (final (r, v) in eleito.fatos) Campo(r, v),
-        const SizedBox(height: 8),
-        Text(
-            'Para julgar o trabalho, veja como o dinheiro foi usado no mandato:',
-            style: tt.bodyMedium),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          FilledButton.tonalIcon(
-            icon: const Icon(Icons.dashboard_outlined),
-            label: const Text('Contas da cidade'),
-            onPressed: () {
-              Navigator.pop(context);
-              context.go('/');
-            },
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              width: 110,
+              height: 136,
+              child: FotoPessoa(url: eleito.foto, nome: eleito.nome, pasta: eleito.pastaFoto),
+            ),
           ),
-          FilledButton.tonalIcon(
-            icon: const Icon(Icons.compare_arrows_rounded),
-            label: const Text('Comparar mandatos'),
-            onPressed: () {
-              Navigator.pop(context);
-              context.push('/comparar');
-            },
-          ),
-          FilledButton.tonalIcon(
-            icon: const Icon(Icons.construction_outlined),
-            label: const Text('Obras'),
-            onPressed: () {
-              Navigator.pop(context);
-              context.push('/obras');
-            },
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(eleito.nome, style: tt.headlineSmall),
+              Text(eleito.cargo, style: tt.bodyMedium),
+              if (eleito.partido != null)
+                Text(eleito.partido!, style: tt.titleMedium?.copyWith(color: Cores.primaria, fontWeight: FontWeight.w800)),
+            ]),
           ),
         ]),
         const SizedBox(height: 16),
-        Text('Fonte: TSE (eleição) e Câmara Municipal (SAPL).',
-            style: tt.bodySmall),
+        Text('O que aconteceu no mandato $inicio–$fim', style: tt.titleLarge),
+        const SizedBox(height: 4),
+        Text('Números oficiais da cidade durante esta gestão, para ajudar no seu voto.', style: tt.bodyMedium),
+        const SizedBox(height: 8),
+        for (final (i, (rot, valor, nota)) in linhas.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(rot, style: tt.bodyLarge),
+                  if (nota != null) Text(nota, style: tt.bodySmall),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Text(valor, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        ],
+        if (obras.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text('Obras do mandato', style: tt.titleLarge),
+          const SizedBox(height: 6),
+          for (final o in obras.take(8))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(
+                  o.str('situacao').toLowerCase().startsWith('conclu') ? Icons.check_circle : Icons.construction,
+                  size: 20,
+                  color: o.str('situacao').toLowerCase().startsWith('conclu') ? Cores.verde : Cores.laranja,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${o.str('titulo')[0]}${o.str('titulo').substring(1).toLowerCase()} — ${o.str('situacao').toLowerCase()}',
+                    style: tt.bodyMedium,
+                  ),
+                ),
+              ]),
+            ),
+        ],
+        const SizedBox(height: 16),
+        Text('Fontes: TSE (eleição), TCE-SP e Tesouro Nacional (contas), site da Prefeitura (obras).', style: tt.bodySmall),
       ]),
     );
   }
