@@ -8,6 +8,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../firebase_options.dart';
 
+/// Cliente OAuth "web" do projeto (google-services.json, client_type 3).
+/// O Android precisa dele para emitir o idToken aceito pelo Firebase Auth.
+const _clienteWebGoogle = '875332040681-2lbrmcf330cegrsurnl8v0uu89j7209m.apps.googleusercontent.com';
+
 /// Estado global: o Firebase subiu? (Falha = projeto ainda não configurado.)
 bool firebaseAtivo = false;
 
@@ -20,7 +24,7 @@ Future<void> iniciarFirebase() async {
       providerAndroid: kDebugMode ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
       providerApple: kDebugMode ? const AppleDebugProvider() : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );
-    await GoogleSignIn.instance.initialize();
+    await GoogleSignIn.instance.initialize(serverClientId: _clienteWebGoogle);
     firebaseAtivo = true;
   } on Object catch (e) {
     debugPrint('Votação desligada: $e');

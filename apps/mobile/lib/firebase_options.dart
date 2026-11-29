@@ -56,13 +56,14 @@ class DefaultFirebaseOptions {
     projectId: 'app---to-de-olho',
     storageBucket: 'app---to-de-olho.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCN6he7I5Oq7CYdGpS6c0Ufs39Ili2gO7g',
     appId: '1:875332040681:ios:b6f0497faec0c5e2b07d78',
     messagingSenderId: '875332040681',
     projectId: 'app---to-de-olho',
     storageBucket: 'app---to-de-olho.firebasestorage.app',
+    androidClientId: '875332040681-rg8olbhof9ud92kkls4fb65at87n43o4.apps.googleusercontent.com',
+    iosClientId: '875332040681-7d7guhafujptdn7b3tqq8mp01e4r1n2g.apps.googleusercontent.com',
     iosBundleId: 'br.com.neofusa.transparenciaSjbv',
   );
 }

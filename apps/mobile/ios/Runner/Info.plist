@@ -22,8 +22,35 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>br.com.neofusa.transparenciaSjbv</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>transparenciasjbv</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.875332040681-7d7guhafujptdn7b3tqq8mp01e4r1n2g</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
+	<key>GIDClientID</key>
+	<string>875332040681-7d7guhafujptdn7b3tqq8mp01e4r1n2g.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>875332040681-2lbrmcf330cegrsurnl8v0uu89j7209m.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -65,21 +92,6 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>FlutterDeepLinkingEnabled</key>
-	<true/>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>CFBundleURLName</key>
-			<string>br.com.neofusa.transparenciaSjbv</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>transparenciasjbv</string>
-			</array>
-		</dict>
 	</array>
 </dict>
 </plist>
