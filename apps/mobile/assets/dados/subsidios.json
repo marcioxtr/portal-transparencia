@@ -1,0 +1,129 @@
+{
+ "geradoEm": "2026-11-28T00:00:00+00:00",
+ "descricao": "Linha do tempo dos subsídios mensais (valor bruto) dos agentes políticos de São João da Boa Vista, extraída do texto das leis e resoluções no SAPL da Câmara. As Leis 4.606/2019 e a Resolução 19/2019 (aumento para 2021–2024) foram revogadas pela Lei 4.608/2019 e Resolução 20/2019; por isso os valores anteriores continuaram valendo.",
+ "observacao": "Estimativa: meses no cargo × valor vigente em cada mês. Não inclui 13º, férias, descontos (INSS/IR) nem verbas indenizatórias.",
+ "cargos": {
+  "prefeito": [
+   {
+    "desde": "2009-01",
+    "valor": 10013.71,
+    "norma": "Lei 2.384/2008",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6603"
+   },
+   {
+    "desde": "2013-01",
+    "valor": 13861.72,
+    "norma": "Lei 3.194/2012",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6694"
+   },
+   {
+    "desde": "2014-07",
+    "valor": 14139.95,
+    "norma": "Lei 3.689/2014 (+2%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/7529"
+   },
+   {
+    "desde": "2017-01",
+    "valor": 14138.95,
+    "norma": "Lei 4.033/2016",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/9662"
+   },
+   {
+    "desde": "2017-07",
+    "valor": 14297.3,
+    "norma": "Lei 4.171/2017 (+1,12%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/9855"
+   },
+   {
+    "desde": "2025-06",
+    "valor": 20600.0,
+    "norma": "Lei 5.472/2025",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/11799"
+   }
+  ],
+  "vice": [
+   {
+    "desde": "2009-01",
+    "valor": 2730.75,
+    "norma": "Lei 2.384/2008",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6603"
+   },
+   {
+    "desde": "2013-01",
+    "valor": 4118.06,
+    "norma": "Lei 3.194/2012",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6694"
+   },
+   {
+    "desde": "2014-07",
+    "valor": 4200.42,
+    "norma": "Lei 3.689/2014 (+2%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/7529"
+   },
+   {
+    "desde": "2017-07",
+    "valor": 4247.46,
+    "norma": "Lei 4.171/2017 (+1,12%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/9855"
+   },
+   {
+    "desde": "2025-06",
+    "valor": 7000.0,
+    "norma": "Lei 5.472/2025",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/11799"
+   }
+  ],
+  "vereador": [
+   {
+    "desde": "2009-01",
+    "valor": 2974.89,
+    "norma": "Lei 2.385/2008",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6605"
+   },
+   {
+    "desde": "2013-01",
+    "valor": 4118.06,
+    "norma": "Resolução 15/2012",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/8823"
+   },
+   {
+    "desde": "2014-07",
+    "valor": 4200.42,
+    "norma": "Lei 3.688/2014 (+2%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/7528"
+   },
+   {
+    "desde": "2017-01",
+    "valor": 4230.0,
+    "norma": "Resolução 7/2015 (valor da tabela de vencimentos da Câmara)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/8870"
+   }
+  ],
+  "presidenteCamara": [
+   {
+    "desde": "2009-01",
+    "valor": 4214.41,
+    "norma": "Lei 2.385/2008",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/6605"
+   },
+   {
+    "desde": "2013-01",
+    "valor": 5833.9,
+    "norma": "Resolução 15/2012",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/8823"
+   },
+   {
+    "desde": "2014-07",
+    "valor": 5950.58,
+    "norma": "Lei 3.688/2014 (+2%)",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/7528"
+   },
+   {
+    "desde": "2017-01",
+    "valor": 5949.9,
+    "norma": "Resolução 7/2015",
+    "url": "https://sapl.saojoaodaboavista.sp.leg.br/norma/8870"
+   }
+  ]
+ }
+}

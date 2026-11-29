@@ -70,3 +70,11 @@ cp dados/*.json apps/mobile/assets/dados/
 
 Cada ano faz 24 requisições ao TCE-SP (~750 KB cada) e 1–6 ao SICONFI. Rode
 com moderação; os dados históricos (≤ ano anterior) quase não mudam.
+
+## `subsidios.json` (mantido à mão, com fonte)
+
+Linha do tempo dos subsídios de prefeito, vice, vereadores e presidente da Câmara,
+extraída do **texto das leis no SAPL** (algumas são PDFs escaneados, lidos por OCR e
+conferidos). Muda só quando sai uma nova lei de subsídio — a cada 4 anos ou em
+reajustes. Cada entrada tem a norma e o link oficial. Ao sair uma lei nova, acrescente
+uma entrada com `desde` = mês de início dos efeitos.

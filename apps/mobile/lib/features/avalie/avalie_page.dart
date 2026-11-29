@@ -33,7 +33,49 @@ class Eleito {
 }
 
 /// Monta a lista de eleitos a partir de dados/camara.json (SAPL + TSE).
-List<Eleito> eleitosDe(Map<String, dynamic> j) {
+/// Soma estimada dos subsídios recebidos: para cada mês no cargo, usa o
+/// valor da lei vigente naquele mês (dados/subsidios.json, com fonte).
+/// Devolve (total, meses). Não inclui 13º, férias nem descontos.
+(double, int) somaSubsidios(
+    List<Map<String, dynamic>> linha, List<(DateTime, DateTime)> periodos) {
+  if (linha.isEmpty) return (0, 0);
+  final ordenada = [...linha]
+    ..sort((a, b) => a.str('desde').compareTo(b.str('desde')));
+  final hoje = DateTime.now();
+  var total = 0.0;
+  var meses = 0;
+  for (final (ini, fimP) in periodos) {
+    final fim = fimP.isAfter(hoje) ? hoje : fimP;
+    var m = DateTime(ini.year, ini.month);
+    while (!m.isAfter(fim)) {
+      final chave =
+          '${m.year.toString().padLeft(4, '0')}-${m.month.toString().padLeft(2, '0')}';
+      final vig = ordenada.lastWhere(
+          (e) => e.str('desde').compareTo(chave) <= 0,
+          orElse: () => const {});
+      if (vig.isNotEmpty) {
+        total += vig.num_('valor');
+        meses++;
+      }
+      m = DateTime(m.year, m.month + 1);
+    }
+  }
+  return (total, meses);
+}
+
+String _textoRecebido((double, int) r) {
+  final anos = r.$2 / 12;
+  final tempo = r.$2 < 24
+      ? '${r.$2} meses'
+      : '${anos.toStringAsFixed(anos == anos.roundToDouble() ? 0 : 1).replaceAll('.', ',')} anos';
+  return '≈ ${reaisCurto((r.$1 * 100).round())} em $tempo';
+}
+
+List<Eleito> eleitosDe(Map<String, dynamic> j, [Map<String, dynamic>? sub]) {
+  final cargos = sub?.mapa('cargos') ?? const <String, dynamic>{};
+  List<Map<String, dynamic>> linha(String c) =>
+      ((cargos[c] as List?) ?? const []).cast<Map<String, dynamic>>();
+  DateTime? d(String s) => DateTime.tryParse(s);
   final gestoes = j.lista('gestoes');
   if (gestoes.isEmpty) return const [];
   final atual =
@@ -43,6 +85,21 @@ List<Eleito> eleitosDe(Map<String, dynamic> j) {
   final legislatura = atual.int_('id', atual.int_('numero')).toString();
   final porId = {for (final v in j.lista('vereadores')) v.int_('id'): v};
   final out = <Eleito>[];
+  List<(DateTime, DateTime)> periodosDe(String campoNome) {
+    final nome = atual.strOuNulo(campoNome);
+    if (nome == null) return const [];
+    return [
+      for (final g in gestoes)
+        if (g.strOuNulo(campoNome) == nome &&
+            d(g.str('inicio')) != null &&
+            d(g.str('fim')) != null)
+          (d(g.str('inicio'))!, d(g.str('fim'))!),
+    ];
+  }
+
+  final recPref =
+      somaSubsidios(linha('prefeito'), periodosDe('prefeitoNomeCompleto'));
+  final recVice = somaSubsidios(linha('vice'), periodosDe('viceNomeCompleto'));
   if (atual.strOuNulo('prefeito') != null) {
     out.add(Eleito(
       id: 'prefeito-$ano',
@@ -52,6 +109,7 @@ List<Eleito> eleitosDe(Map<String, dynamic> j) {
       foto: atual.strOuNulo('prefeitoFoto'),
       pastaFoto: 'prefeitos',
       fatos: [
+        if (recPref.$2 > 0) ('Já recebeu de salário', _textoRecebido(recPref)),
         ('Responsável por', 'toda a Prefeitura: saúde, educação, obras, folha'),
         ('Leis aprovadas no mandato', '${atual.int_('leis')}'),
       ],
@@ -65,8 +123,9 @@ List<Eleito> eleitosDe(Map<String, dynamic> j) {
       partido: atual.strOuNulo('vicePartido'),
       foto: atual.strOuNulo('viceFoto'),
       pastaFoto: 'prefeitos',
-      fatos: const [
-        ('Função', 'substitui o prefeito e coordena áreas delegadas')
+      fatos: [
+        if (recVice.$2 > 0) ('Já recebeu de salário', _textoRecebido(recVice)),
+        const ('Função', 'substitui o prefeito e coordena áreas delegadas'),
       ],
     ));
   }
@@ -81,6 +140,13 @@ List<Eleito> eleitosDe(Map<String, dynamic> j) {
     final votos = e.mapa('votos');
     final presencas = e.int_('presencas');
     final sessoes = e.int_('sessoes');
+    final recVer = somaSubsidios(linha('vereador'), [
+      for (final m in v.lista('mandatos'))
+        if (m.bool_('titular') &&
+            d(m.str('inicio')) != null &&
+            d(m.str('fim')) != null)
+          (d(m.str('inicio'))!, d(m.str('fim'))!),
+    ]);
     out.add(Eleito(
       id: 'vereador-${idNum.toInt()}',
       idVereador: idNum.toInt(),
@@ -89,6 +155,7 @@ List<Eleito> eleitosDe(Map<String, dynamic> j) {
       partido: v.strOuNulo('partido'),
       foto: v.strOuNulo('foto'),
       fatos: [
+        if (recVer.$2 > 0) ('Já recebeu de salário', _textoRecebido(recVer)),
         ('Propostas apresentadas', '${e.int_('total')}'),
         if (sessoes > 0)
           (
@@ -244,6 +311,7 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
   @override
   Widget build(BuildContext context) {
     final dados = ref.watch(dadosProvider('camara'));
+    final sub = ref.watch(dadosProvider('subsidios')).value;
     final usuario = ref.watch(usuarioProvider).value;
     final meusVotos =
         ref.watch(meusVotosProvider).value ?? const <String, String>{};
@@ -269,7 +337,7 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
         valor: dados,
         aoTentarDeNovo: () => ref.invalidate(dadosProvider('camara')),
         dado: (j) {
-          final eleitos = eleitosDe(j);
+          final eleitos = eleitosDe(j, sub);
           final restantes = eleitos.skip(_indice).toList();
           return Column(
             children: [
