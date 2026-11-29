@@ -10,6 +10,7 @@ import '../../data/votacao.dart';
 import '../../widgets/comuns.dart';
 import '../../widgets/vidro.dart';
 import '../camara/camara_page.dart' show FotoPessoa, FotoVereador;
+import '../camara/vereador_page.dart' show VereadorPage;
 
 /// Um eleito avaliável (prefeito, vice ou vereador do mandato atual).
 class Eleito {
@@ -139,6 +140,58 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
     }
   }
 
+  /// Ficha completa (arrastar para cima). Pode votar dali mesmo.
+  Future<void> _verFicha(Eleito e) async {
+    final escolha = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: 0.94,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: Scaffold(
+            body: e.idVereador != null
+                ? VereadorPage(id: e.idVereador!)
+                : _FichaChefe(eleito: e),
+            bottomNavigationBar: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Cores.despesa,
+                        side: const BorderSide(color: Cores.despesa, width: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.thumb_down_alt_rounded),
+                      label: const Text('Não aprovo'),
+                      onPressed: () => Navigator.pop(ctx, false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: Cores.receita,
+                          padding: const EdgeInsets.symmetric(vertical: 14)),
+                      icon: const Icon(Icons.thumb_up_alt_rounded),
+                      label: const Text('Aprovo'),
+                      onPressed: () => Navigator.pop(ctx, true),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (escolha != null && mounted) await _avaliar(e, escolha);
+  }
+
   void _aviso(String t) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
@@ -250,6 +303,7 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
                                       habilitada: !_enviando,
                                       aoDecidir: (aprova) =>
                                           _avaliar(e, aprova),
+                                      aoVerMais: () => _verFicha(e),
                                     )
                                   : Positioned.fill(
                                       top: 10.0 *
@@ -335,9 +389,11 @@ class _CartaArrastavel extends StatefulWidget {
       {super.key,
       required this.eleito,
       required this.aoDecidir,
+      required this.aoVerMais,
       required this.habilitada});
   final Eleito eleito;
   final ValueChanged<bool> aoDecidir;
+  final VoidCallback aoVerMais;
   final bool habilitada;
 
   @override
@@ -371,6 +427,10 @@ class _CartaArrastavelState extends State<_CartaArrastavel>
               if (progresso.abs() >= 1) {
                 widget.aoDecidir(progresso > 0);
                 setState(() => _desloc = Offset.zero);
+              } else if (_desloc.dy < -90 && progresso.abs() < 0.5) {
+                // Arrastou para cima: abre a ficha completa.
+                setState(() => _desloc = Offset.zero);
+                widget.aoVerMais();
               } else {
                 _inicioVolta = _desloc;
                 _volta.forward(from: 0);
@@ -382,7 +442,10 @@ class _CartaArrastavelState extends State<_CartaArrastavel>
         child: Transform.rotate(
           angle: progresso * math.pi / 24,
           child: Stack(children: [
-            _Carta(eleito: widget.eleito, opaca: true),
+            _Carta(
+                eleito: widget.eleito,
+                opaca: true,
+                aoVerMais: widget.aoVerMais),
             if (progresso.abs() > 0.15)
               Positioned(
                 top: 24,
@@ -430,9 +493,10 @@ class _Selo extends StatelessWidget {
 }
 
 class _Carta extends ConsumerWidget {
-  const _Carta({required this.eleito, this.opaca = false});
+  const _Carta({required this.eleito, this.opaca = false, this.aoVerMais});
   final Eleito eleito;
   final bool opaca;
+  final VoidCallback? aoVerMais;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -497,18 +561,94 @@ class _Carta extends ConsumerWidget {
                     ),
                 ],
               ),
-              if (eleito.idVereador != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () =>
-                        context.push('/camara/vereador/${eleito.idVereador}'),
-                    child: const Text('Ver tudo o que fez'),
-                  ),
-                ),
             ]),
           ),
         ),
+        InkWell(
+          onTap: aoVerMais,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              border: Border(
+                  top: BorderSide(color: Theme.of(context).dividerColor)),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.keyboard_arrow_up_rounded),
+              const SizedBox(width: 6),
+              Flexible(child: Text('Arraste para cima: ver o que fez', style: tt.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _FichaChefe extends ConsumerWidget {
+  const _FichaChefe({required this.eleito});
+  final Eleito eleito;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tt = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context)),
+        title: Text(eleito.nome),
+      ),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: AspectRatio(
+              aspectRatio: 1,
+              child: FotoPessoa(
+                  url: eleito.foto,
+                  nome: eleito.nome,
+                  pasta: eleito.pastaFoto)),
+        ),
+        const SizedBox(height: 12),
+        Text(eleito.nome, style: tt.headlineSmall),
+        Text(
+            '${eleito.cargo}${eleito.partido != null ? ' · ${eleito.partido}' : ''}',
+            style: tt.bodyMedium),
+        const SizedBox(height: 12),
+        for (final (r, v) in eleito.fatos) Campo(r, v),
+        const SizedBox(height: 8),
+        Text(
+            'Para julgar o trabalho, veja como o dinheiro foi usado no mandato:',
+            style: tt.bodyMedium),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.dashboard_outlined),
+            label: const Text('Contas da cidade'),
+            onPressed: () {
+              Navigator.pop(context);
+              context.go('/');
+            },
+          ),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.compare_arrows_rounded),
+            label: const Text('Comparar mandatos'),
+            onPressed: () {
+              Navigator.pop(context);
+              context.push('/comparar');
+            },
+          ),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.construction_outlined),
+            label: const Text('Obras'),
+            onPressed: () {
+              Navigator.pop(context);
+              context.push('/obras');
+            },
+          ),
+        ]),
+        const SizedBox(height: 16),
+        Text('Fonte: TSE (eleição) e Câmara Municipal (SAPL).',
+            style: tt.bodySmall),
       ]),
     );
   }

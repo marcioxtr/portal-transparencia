@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/tema.dart';
 import '../../data/dados_remotos.dart';
@@ -48,6 +49,7 @@ class _Corpo extends StatelessWidget {
       _QuantoGanham(sub: sub),
       _CamaraGasta(cam: cam),
       _FolhaPrefeitura(pref: pref),
+      const _Viagens(),
       _CargosCamara(cam: cam),
       _QuadroPrefeitura(pref: pref),
       _Documentos(cam: cam, pref: pref),
@@ -73,6 +75,82 @@ class _Corpo extends StatelessWidget {
       itemCount: secoes.length,
       separatorBuilder: (_, __) => const SizedBox(height: 14),
       itemBuilder: (_, i) => Aparecer(indice: i, child: secoes[i]),
+    );
+  }
+}
+
+// ── Viagens e diárias ──────────────────────────────────────────────────────
+
+/// Gastos com viagens a serviço (diárias): PDFs oficiais publicados pela
+/// Prefeitura, abertos dentro do app (pasta eCrie → leitor de PDF).
+class _Viagens extends StatelessWidget {
+  const _Viagens();
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return CartaoVidro(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const TituloSecao('Gastos com viagens', subtitulo: 'diárias pagas para viagens a serviço'),
+        Text(
+          'Quando um servidor, secretário ou o prefeito viaja a trabalho, recebe uma "diária" para hotel e '
+          'alimentação. A Prefeitura publica a lista de cada mês: quem viajou, para onde, por quê e quanto recebeu.',
+          style: tt.bodyMedium,
+        ),
+        const SizedBox(height: 12),
+        _BotaoPasta(
+          icone: Icons.flight_takeoff_rounded,
+          titulo: 'Diárias de viagem (Prefeitura)',
+          sub: 'lista mensal de quem viajou e quanto recebeu',
+          rota: '/documentos/diarias-pessoal-civil',
+        ),
+        const SizedBox(height: 8),
+        _BotaoPasta(
+          icone: Icons.receipt_long_outlined,
+          titulo: 'Despesas diárias',
+          sub: 'todos os pagamentos do dia, incluindo diárias',
+          rota: '/documentos/despesas-diarias',
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Câmara: a página de viagens dos vereadores no site da Câmara não é atualizada desde 2018; '
+          'os gastos atuais da Câmara aparecem acima, em "Quanto a Câmara gasta".',
+          style: tt.bodySmall,
+        ),
+      ]),
+    );
+  }
+}
+
+class _BotaoPasta extends StatelessWidget {
+  const _BotaoPasta({required this.icone, required this.titulo, required this.sub, required this.rota});
+  final IconData icone;
+  final String titulo, sub, rota;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Material(
+      color: Cores.primaria.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.push(rota),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            Icon(icone, color: Cores.primaria),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo, style: tt.titleMedium),
+                Text(sub, style: tt.bodySmall),
+              ]),
+            ),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+      ),
     );
   }
 }
