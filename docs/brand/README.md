@@ -2,10 +2,11 @@
 
 ## Conceito
 
-**Tô de Olho — Transparência na palma da mão.** O símbolo é um **olho cuja íris é
-o cubo de peças de quebra-cabeça**: fiscalização cidadã (o olho) sobre a cidade que
-se monta peça por peça (o cubo). Gerado por `gerar_logo_olho.py`, que reutiliza a
-geometria de `gerar_logo_cubo.py`.
+**Tô de Olho — Transparência na palma da mão.** Desde 2026-11-28 o símbolo é
+**um olho grande, em volume, com a íris nas seis cores da marca**: atenção,
+alguém está olhando. Gerado por `gerar_logo_olho3d.py` (só gradientes e
+clipPath, sem filtros, para renderizar igual no flutter_svg). As versões
+anteriores (olho com cubo, cubo, anel) seguem descritas abaixo como histórico.
 
 O cubo sozinho — um **cubo montado de peças de quebra-cabeça**, em isometria: três faces
 visíveis, cada uma com quatro peças encaixadas, nas seis cores da marca. A
@@ -29,7 +30,8 @@ Variante anterior (anel de pessoas-peça) continua disponível em
 | `apps/mobile/assets/logo/logo.svg` | Logo principal (fundo transparente), usado no app |
 | `apps/mobile/assets/logo/icon.png` | Ícone 1024² com fundo branco arredondado (lojas) |
 | `apps/mobile/assets/logo/icon_fg.png` | Camada *foreground* do ícone adaptativo Android |
-| `docs/brand/gerar_logo_olho.py` | Gerador do logo atual (olho + cubo) |
+| `docs/brand/gerar_logo_olho3d.py` | Gerador do logo atual (olho 3D, íris colorida) |
+| `docs/brand/gerar_logo_olho.py` | Logo anterior (olho + cubo) |
 | `docs/brand/gerar_logo_cubo.py` | Geometria do cubo (usada pelo olho; também serve como símbolo isolado) |
 | `docs/brand/gerar_logo_anel.py` | Gerador da variante "anel de pessoas" |
 
@@ -37,9 +39,9 @@ Regenerar:
 
 ```bash
 cd apps/mobile/assets/logo
-python3 ../../../../docs/brand/gerar_logo_olho.py logo.svg
-python3 ../../../../docs/brand/gerar_logo_olho.py icon.svg --margem=6 --fundo=#FFFFFF --tamanho=1024
-python3 ../../../../docs/brand/gerar_logo_olho.py icon_fg.svg --margem=40 --tamanho=1024
+python3 ../../../../docs/brand/gerar_logo_olho3d.py logo.svg
+python3 ../../../../docs/brand/gerar_logo_olho3d.py icon.svg --margem=8 --fundo=#FFFFFF --tamanho=1024
+python3 ../../../../docs/brand/gerar_logo_olho3d.py icon_fg.svg --margem=46 --tamanho=1024
 # converter os .svg de ícone para PNG 1024 (macOS: qlmanage -t -s 1024; ou rsvg-convert)
 cd ../.. && dart run flutter_launcher_icons
 ```

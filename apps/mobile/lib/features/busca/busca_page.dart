@@ -7,6 +7,8 @@ import '../../app/roteador.dart';
 import '../../data/providers.dart';
 import '../../widgets/botao_menu.dart';
 import '../../widgets/comuns.dart';
+import '../contratos/contratos_page.dart' show ItemContrato;
+import '../empresas/empresas.dart' show BlocoEmpresas;
 
 /// Busca unificada: um campo, várias fontes.
 /// Hoje: contratos por objeto e por empresa (site da Prefeitura) + emendas
@@ -41,7 +43,7 @@ class _BuscaPageState extends ConsumerState<BuscaPage> {
               autofocus: false,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: 'Empresa, assunto, número…',
+                hintText: 'Nome da empresa, CNPJ ou assunto',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _termo.isEmpty
                     ? null
@@ -97,7 +99,8 @@ class _Dicas extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         const Aviso(
-          'A busca procura em contratos (objeto e empresa) e emendas. '
+          'A busca procura em todas as empresas que receberam dinheiro da Prefeitura e da Câmara (desde 2014, '
+          'pelo nome ou CNPJ), em contratos (objeto e empresa) e em emendas. '
           'Digite pelo menos 3 letras e toque em buscar no teclado.',
         ),
       ],
@@ -120,6 +123,7 @@ class _Resultados extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
       children: [
+        BlocoEmpresas(termo: termo),
         _Bloco(
           titulo: 'Contratos — pelo que foi contratado',
           valor: porObjeto,
@@ -131,13 +135,7 @@ class _Resultados extends ConsumerWidget {
             context.go(Rotas.contratos);
           },
           itens: (p) => [
-            for (final c in p.itens.take(5))
-              ListTile(
-                title: Text(c.titulo),
-                subtitle: Text(c.objeto,
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
-                onTap: () => context.go(Rotas.contrato(c.id)),
-              ),
+            for (final c in p.itens.take(5)) ItemContrato(c: c),
           ],
         ),
         _Bloco(
@@ -151,13 +149,7 @@ class _Resultados extends ConsumerWidget {
             context.go(Rotas.contratos);
           },
           itens: (p) => [
-            for (final c in p.itens.take(5))
-              ListTile(
-                title: Text(c.titulo),
-                subtitle: Text(c.objeto,
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
-                onTap: () => context.go(Rotas.contrato(c.id)),
-              ),
+            for (final c in p.itens.take(5)) ItemContrato(c: c),
           ],
         ),
         _BlocoEmendas(termo: termo, valor: emendas),

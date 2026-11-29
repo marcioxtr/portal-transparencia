@@ -99,6 +99,13 @@ class _Viagens extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _BotaoPasta(
+          icone: Icons.leaderboard_rounded,
+          titulo: 'Quanto o prefeito e o vice gastaram viajando',
+          sub: 'soma por pessoa, do maior para o menor',
+          rota: '/viagens-e-salarios',
+        ),
+        const SizedBox(height: 8),
+        _BotaoPasta(
           icone: Icons.flight_takeoff_rounded,
           titulo: 'Diárias de viagem (Prefeitura)',
           sub: 'lista mensal de quem viajou e quanto recebeu',

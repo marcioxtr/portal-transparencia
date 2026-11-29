@@ -7,6 +7,8 @@ import '../features/busca/busca_page.dart';
 import '../features/camara/camara_page.dart';
 import '../features/camara/vereador_page.dart';
 import '../features/mapa_site/mapa_site_page.dart';
+import '../features/eleitos/gastos_eleitos_page.dart';
+import '../features/empresas/empresas.dart' show EmpresaPage;
 import '../features/pessoal/pessoal_page.dart';
 import '../features/cidade/avisos_page.dart';
 import '../features/cidade/cidade_page.dart';
@@ -71,6 +73,9 @@ abstract final class Rotas {
   static const indicadores = '/indicadores';
   static const mudancas = '/mudancas';
   static const vizinhos = '/vizinhos';
+
+  // Viagens do prefeito/vice e votos de salário (dados/diarias.json, votos_salario.json)
+  static const viagensSalarios = '/viagens-e-salarios';
 
   // Pessoal e salários (dados/pessoal.json) · Mapa do site (dados/mapa_site.json)
   static const pessoal = '/pessoal';
@@ -214,6 +219,17 @@ final roteadorProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/dinheiro', pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PainelPage()))),
+      GoRoute(
+        path: '/empresa/:cnpj',
+        pageBuilder: (_, s) => _suave(s, FundoVidro(child: EmpresaPage(cnpj: s.pathParameters['cnpj']!))),
+      ),
+      GoRoute(
+        path: Rotas.viagensSalarios,
+        pageBuilder: (_, s) => _suave(
+            s,
+            FundoVidro(
+                child: GastosEleitosPage(abaInicial: s.uri.queryParameters['aba'] == 'votos' ? 1 : 0))),
+      ),
       GoRoute(path: Rotas.pessoal, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PessoalPage()))),
       GoRoute(path: Rotas.mapaSite, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: MapaSitePage()))),
       GoRoute(path: Rotas.cidade, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: CidadePage()))),

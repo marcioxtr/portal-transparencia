@@ -20,10 +20,12 @@ COLETORES = [
     'obras',        # obras públicas georreferenciadas (site)
     'camara',       # vereadores, sessões, matérias, votos, leis (SAPL)
     'gestoes',      # prefeitos, vices e vereadores eleitos com foto (TSE dados abertos)
+    'diarias',      # diárias e viagens pagas ao prefeito e ao vice eleitos (planilhas da Prefeitura)
     'avisos',       # interdições, alterações de trânsito, coleta, eventos, agenda dos conselhos (site)
     'noticias',     # últimas notícias por departamento (RSS + site)
     'licitacoes',   # chamamentos públicos e inexigibilidades (site)
     'servicos',     # unidades de saúde, escolas, conselhos, carta de serviços, ouvidoria (site)
+    'votos_salario',  # quem votou cada aumento de salário de prefeito, vice e vereadores (SAPL)
     'indicadores',  # mínimos constitucionais, LRF, comparativos entre anos e vizinhos (SICONFI + TCE)
 ]
 

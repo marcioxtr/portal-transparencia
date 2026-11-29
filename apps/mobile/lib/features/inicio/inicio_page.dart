@@ -101,6 +101,26 @@ class _Cabecalho extends StatelessWidget {
                   valor: p == null ? '—' : reaisCurto((p.pago * 100).round()))),
         ]),
         const SizedBox(height: 14),
+        Material(
+          color: Colors.white.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => context.go('/buscar'),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(children: [
+                Icon(Icons.search_rounded, color: Colors.white),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Buscar empresa, CNPJ ou contrato',
+                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -206,6 +226,20 @@ class _Botoes extends StatelessWidget {
         'Quanto ganham os eleitos',
         const [Color(0xFF10B981), Color(0xFF4ADE9C)],
         '/pessoal'
+      ),
+      (
+        Icons.flight_takeoff_rounded,
+        'Viagens dos eleitos',
+        'Quanto cada um gastou viajando',
+        const [Color(0xFF06B6D4), Color(0xFF3B82F6)],
+        '/viagens-e-salarios'
+      ),
+      (
+        Icons.how_to_vote_rounded,
+        'Quem votou o salário',
+        'Voto de cada vereador no aumento',
+        const [Color(0xFFE11D48), Color(0xFFF43F5E)],
+        '/viagens-e-salarios?aba=votos'
       ),
       (
         Icons.record_voice_over_rounded,

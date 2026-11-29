@@ -10,6 +10,7 @@ Fontes (ambas oficiais, públicas, sem autenticação):
 
 Uso:  python3 -I dados/agregar.py 2025            → dados/2025.json
       python3 -I dados/agregar.py 2025 --so-tce    (pula SICONFI)
+      python3 -I dados/agregar.py 2019 --so-fornecedores  (só dados/fornecedores/2019.json + índice)
 
 Rodado diariamente pelo workflow .github/workflows/agregar-dados.yml.
 """
@@ -29,6 +30,7 @@ UA = 'TransparenciaSJBV-agregador/0.1 (+https://github.com/marcioxtr/portal-tran
 TCE = 'https://transparencia.tce.sp.gov.br/api/json'
 SICONFI = 'https://apidatalake.tesouro.gov.br/ords/siconfi/tt'
 TOP_N = 40
+SO_FORNECEDORES = '--so-fornecedores' in sys.argv
 # Fornecedores que representam folha de pagamento e encargos (não são empresas).
 FOLHA_RE = re.compile(r'FOLHA|VENCIMENTO|SAL[ÁA]RIO|INSS|INSTITUTO NACIONAL DO SEGURO|PREVID[ÊE]NCIA|IPSJBV|INST.*PREV|FGTS|PASEP|SERVIDORES|VEREADORES|SUBS[ÍI]DIO', re.I)
 
@@ -77,15 +79,18 @@ def br(v):
     return float(str(v).replace('.', '').replace(',', '.'))
 
 
-def get_json(url, tentativas=4):
+def get_json(url, tentativas=6):
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
     for i in range(tentativas):
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
-                return json.load(r)
+                dados = json.load(r)
+            time.sleep(1)  # educação com a API do TCE (responde 429 se apressada)
+            return dados
         except Exception as e:  # noqa: BLE001
             log(f'  tentativa {i + 1} falhou em {url}: {e}')
-            time.sleep(3 * (i + 1))
+            limite = '429' in str(e)
+            time.sleep((30 if limite else 3) * (i + 1))
     return None
 
 
@@ -106,12 +111,18 @@ def agregar_tce(ano):
     orgao_forn = defaultdict(lambda: defaultdict(float))   # órgão → fornecedor → empenhado
     orgao_folha_mes = defaultdict(lambda: defaultdict(float))  # órgão → mês → empenhado em folha/encargos
     cat_total, alinea_total = defaultdict(float), defaultdict(float)
-    meses_ok = []
+    meses_ok, meses_desp = [], []
+    # Todas as empresas (CNPJ) que receberam, com cada empenho — para a busca
+    # "minha empresa recebeu?" no app. Pessoas físicas ficam de fora: podem ser
+    # servidores (diárias, ressarcimentos) e o app não mostra nomes deles.
+    pj = defaultdict(lambda: {'empenhos': [], 'pago': 0.0, 'anulado': 0.0, 'id': ''})
 
     for mes in range(1, ultimo_mes + 1):
         log(f'TCE {ano}/{mes:02d}')
         d = get_json(f'{TCE}/despesas/{MUNICIPIO}/{ano}/{mes}')
-        r = get_json(f'{TCE}/receitas/{MUNICIPIO}/{ano}/{mes}')
+        r = None if SO_FORNECEDORES else get_json(f'{TCE}/receitas/{MUNICIPIO}/{ano}/{mes}')
+        if d:
+            meses_desp.append(mes)
         if not d and not r:
             continue
         meses_ok.append(mes)
@@ -121,6 +132,17 @@ def agregar_tce(ano):
             v = br(x.get('vl_despesa'))
             ev = x.get('evento', '')
             nome = (x.get('nm_fornecedor') or '').strip()
+            ident = x.get('id_fornecedor', '') or ''
+            if 'JUR' in ident.upper() and nome:
+                f = pj[nome]
+                f['id'] = f['id'] or re.sub(r'\D', '', ident)
+                if ev == 'Empenhado':
+                    f['empenhos'].append({'nr': x.get('nr_empenho', ''), 'data': x.get('dt_emissao_despesa', ''),
+                                          'valor': round(v, 2), 'orgao': x.get('orgao', ''), 'mes': mes})
+                elif ev == 'Valor Pago':
+                    f['pago'] += v
+                elif ev == 'Anulação':
+                    f['anulado'] += v
             if ev == 'Empenhado':
                 tot['empenhado'] += v
                 forn_emp[nome] += v
@@ -167,6 +189,13 @@ def agregar_tce(ano):
     categorias.sort(key=lambda c: c['valor'], reverse=True)
 
     return {
+        '_mesesDespesas': meses_desp,
+        '_fornecedores': [{
+            'nome': n, 'cnpj': f['id'],
+            'empenhado': round(sum(e['valor'] for e in f['empenhos']), 2),
+            'anulado': round(f['anulado'], 2), 'pago': round(f['pago'], 2),
+            'empenhos': sorted(f['empenhos'], key=lambda e: (e['mes'], e['nr'])),
+        } for n, f in sorted(pj.items())],
         'mesesDisponiveis': meses_ok,
         'despesas': {
             'porMes': desp_mes,
@@ -260,7 +289,14 @@ def main():
             'siconfi': None,
         },
     }
-    dados.update(agregar_tce(ano))
+    tce = agregar_tce(ano)
+    fornecedores = tce.pop('_fornecedores')
+    meses_desp = tce.pop('_mesesDespesas')
+    if SO_FORNECEDORES:  # backfill do índice sem tocar no {ano}.json
+        if meses_desp:
+            salvar_fornecedores(ano, fornecedores, meses_desp)
+        return
+    dados.update(tce)
     if not so_tce:
         s = agregar_siconfi(ano)
         dados['despesas']['porFuncao'] = s['porFuncao']
@@ -269,6 +305,40 @@ def main():
 
     saida.write_text(json.dumps(dados, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     log(f'ok → {saida} ({saida.stat().st_size // 1024} KB)')
+    if meses_desp:
+        salvar_fornecedores(ano, fornecedores, meses_desp)
+
+
+def salvar_fornecedores(ano, fornecedores, meses):
+    """dados/fornecedores/{ano}.json (detalhe com empenhos) e o índice
+    dados/fornecedores.json (nome, CNPJ e total por ano) usado pela busca."""
+    raiz = Path(__file__).resolve().parent
+    pasta = raiz / 'fornecedores'
+    pasta.mkdir(exist_ok=True)
+    det = {
+        'ano': ano, 'geradoEm': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+        'mesesDisponiveis': meses,
+        'fonte': f'TCE-SP — {TCE}/despesas/{MUNICIPIO}/{ano}/{{mes}}',
+        'conferir': f'https://transparencia.tce.sp.gov.br/municipio/{MUNICIPIO}/{ano}/despesas-fornecedor',
+        'fornecedores': fornecedores,
+    }
+    (pasta / f'{ano}.json').write_text(json.dumps(det, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    indice = {}
+    for arq in sorted(pasta.glob('[0-9][0-9][0-9][0-9].json')):
+        a = arq.stem
+        for f in json.loads(arq.read_text(encoding='utf-8')).get('fornecedores', []):
+            chave = f['cnpj'] or f['nome']
+            item = indice.setdefault(chave, {'n': f['nome'], 'c': f['cnpj'], 'a': {}})
+            item['n'] = f['nome']  # nome mais recente
+            item['a'][a] = [f['empenhado'], f['pago']]
+    saida = {
+        'geradoEm': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+        'fonte': 'TCE-SP — despesas da Prefeitura, Câmara, FAE e IPSJBV, lançamento a lançamento',
+        'explicacao': 'Cada empresa (CNPJ) que teve empenho em São João da Boa Vista. a = {ano: [empenhado, pago]}.',
+        'empresas': sorted(indice.values(), key=lambda x: x['n']),
+    }
+    (raiz / 'fornecedores.json').write_text(json.dumps(saida, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    log(f'ok → fornecedores/{ano}.json ({len(fornecedores)} empresas) e índice ({len(indice)} empresas)')
 
 
 if __name__ == '__main__':

@@ -36,6 +36,8 @@ void main() {
     '/camara/vereador/46': 'Alexandre',
     '/obras/ampliacao-do-complexo-de-lazer-e-convivencia-no-parque-dos-resedas': 'Ampliação',
     Rotas.pessoal: 'Quanto ganham',
+    Rotas.viagensSalarios: 'viagens a serviço',
+    '/viagens-e-salarios?aba=votos': 'Quem votou cada',
     Rotas.mapaSite: 'site oficial',
     Rotas.comparar: 'Comparar',
     Rotas.indicadores: 'Três regras',
@@ -65,7 +67,7 @@ void main() {
       // Pré-carrega os JSONs embarcados com I/O real; a partir daí o
       // rootBundle serve do cache e o provider resolve dentro dos pumps.
       await tester.runAsync(() async {
-        for (final n in ['2026', '2025', 'obras', 'camara', 'avisos', 'noticias', 'licitacoes', 'servicos', 'indicadores', 'mapa_site', 'pessoal']) {
+        for (final n in ['2026', '2025', 'obras', 'camara', 'avisos', 'noticias', 'licitacoes', 'servicos', 'indicadores', 'mapa_site', 'pessoal', 'diarias', 'votos_salario', 'subsidios']) {
           try {
             await rootBundle.loadString('assets/dados/$n.json');
           } on Object catch (_) {}

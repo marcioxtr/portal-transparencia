@@ -7,6 +7,7 @@ import '../../app/tema.dart';
 import '../../data/dados_remotos.dart';
 import '../../widgets/comuns.dart';
 import '../../widgets/vidro.dart';
+import '../eleitos/gastos_eleitos_page.dart' show CartaoProjetoSalario;
 import 'camara_page.dart' show FotoVereador;
 
 /// Um vereador: quem é e o que fez em cada mandato — números do SAPL,
@@ -94,6 +95,7 @@ class _Corpo extends StatelessWidget {
               ),
             ),
           ),
+        _VotosSalario(id: v.int_('id')),
         if (v.lista('ultimasMaterias').isNotEmpty) ...[
           TituloSecao('Últimas propostas', subtitulo: 'texto integral no SAPL'),
           for (final mat in v.lista('ultimasMaterias'))
@@ -274,6 +276,32 @@ class _Kpi extends StatelessWidget {
       Text(rotulo, style: tt.labelMedium),
       Text(valor, style: tt.headlineSmall?.copyWith(color: cor)),
       if (sub != null) Text(sub!, style: tt.labelSmall),
+    ]);
+  }
+}
+
+/// Como este vereador votou nos projetos de salário (SAPL). Só aparece se a
+/// Câmara registrou o voto dele em algum desses projetos.
+class _VotosSalario extends ConsumerWidget {
+  const _VotosSalario({required this.id});
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final j = ref.watch(dadosProvider('votos_salario')).value;
+    if (j == null) return const SizedBox.shrink();
+    final projetos = j
+        .lista('projetos')
+        .where((p) => p.lista('votacoes').any((v) => v.lista('votos').any((x) => x.int_('id') == id)))
+        .toList();
+    if (projetos.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TituloSecao('Como votou nos salários', subtitulo: 'voto registrado pela Câmara no SAPL'),
+      for (final p in projetos)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: CartaoProjetoSalario(p: p, somenteDe: id),
+        ),
     ]);
   }
 }

@@ -88,13 +88,7 @@ class _Lista extends ConsumerWidget {
         if (i == pagina.itens.length) {
           return _Paginacao(pagina: pagina, filtro: filtro);
         }
-        final c = pagina.itens[i];
-        return ListTile(
-          title: Text(c.titulo),
-          subtitle: Text(c.objeto, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.go(Rotas.contrato(c.id)),
-        );
+        return ItemContrato(c: pagina.itens[i]);
       },
     );
   }
@@ -296,6 +290,54 @@ class _FiltroSheetState extends State<_FiltroSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Um contrato na lista: número, EMPRESA, valor, objeto e o documento oficial.
+/// A lista do site da Prefeitura não traz a empresa; ela vem da página do
+/// próprio contrato (carregada sob demanda e guardada em cache).
+class ItemContrato extends ConsumerWidget {
+  const ItemContrato({super.key, required this.c});
+  final ContratoResumo c;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tt = Theme.of(context).textTheme;
+    final det = ref.watch(contratoProvider(c.id));
+    final d = det.value;
+    return ListTile(
+      title: Text(c.titulo, style: tt.titleSmall),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 2),
+        Row(children: [
+          const Icon(Icons.business_rounded, size: 16),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              det.isLoading
+                  ? 'carregando empresa…'
+                  : (d?.contratado?.isNotEmpty ?? false)
+                      ? d!.contratado!
+                      : 'empresa não informada na página do contrato',
+              style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ]),
+        if (d?.valorCentavos != null)
+          Text(reais(d!.valorCentavos), style: tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(c.objeto, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ]),
+      trailing: d?.urlDocumento == null
+          ? const Icon(Icons.chevron_right)
+          : IconButton(
+              tooltip: 'Ver o documento do contrato',
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: () => abrirUrl(d!.urlDocumento!, titulo: c.titulo),
+            ),
+      onTap: () => context.go(Rotas.contrato(c.id)),
     );
   }
 }

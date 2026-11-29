@@ -59,6 +59,8 @@ class MenuLateral extends StatelessWidget {
                 () => empurrar(Rotas.obras)),
             _Item(
                 Icons.badge_rounded, 'Salários', () => empurrar(Rotas.pessoal)),
+            _Item(Icons.flight_takeoff_rounded, 'Viagens e quem votou o salário',
+                () => empurrar(Rotas.viagensSalarios)),
             _Item(Icons.record_voice_over_rounded, 'Cobrar a Prefeitura',
                 () => empurrar(Rotas.cobrar)),
             _Secao('Mais'),

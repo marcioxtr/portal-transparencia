@@ -1,2 +1,4 @@
 pdfplumber>=0.11
 Pillow>=10
+xlrd
+openpyxl

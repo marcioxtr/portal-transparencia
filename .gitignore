@@ -53,3 +53,7 @@ apps/mobile/ios/Runner.xcodeproj/xcuserdata/
 *.log
 *.swp
 *.tmp
+
+# ── Python ──
+__pycache__/
+*.pyc
