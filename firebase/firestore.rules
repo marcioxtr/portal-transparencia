@@ -4,9 +4,9 @@ rules_version = '2';
 // estas regras no servidor dele, o celular não consegue contorná-las.
 //
 //  • Só quem está logado vota (conta Google).
-//  • Um voto por conta em cada eleito: o documento é votos/{uid}_{politicoId}.
+//  • Um voto por conta em cada eleito, DEFINITIVO: votos/{uid}_{politicoId}
+//    só pode ser criado uma vez (sem alteração depois).
 //  • Só é possível votar em "prefeito-AAAA", "vice-AAAA" ou "vereador-N".
-//  • Freio: no máximo 1 voto a cada 5 segundos por conta.
 //  • Período eleitoral (16/08 a 31/10 de anos pares): ninguém consegue ler a
 //    contagem dos outros (Lei 9.504/97, art. 33, §5º). Votar continua liberado.
 //  • App Check é exigido na configuração do projeto (Firebase console).
@@ -40,9 +40,8 @@ service cloud.firestore {
       allow create: if votoId == request.auth.uid + '_' + request.resource.data.politicoId
                     && votoValido(request.auth.uid, request.resource.data.politicoId);
 
-      allow update: if votoId == request.auth.uid + '_' + resource.data.politicoId
-                    && votoValido(request.auth.uid, resource.data.politicoId)
-                    && request.time > resource.data.em + duration.value(5, 's');
+      // Voto é definitivo: depois de votar, não dá para mudar nem votar de novo.
+      allow update: if false;
 
       allow delete: if false;
     }

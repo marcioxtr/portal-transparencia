@@ -129,10 +129,14 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
       await _pedirLogin();
       if (ref.read(usuarioProvider).value == null) return;
     }
+    if ((ref.read(meusVotosProvider).value ?? const {}).containsKey(e.id)) {
+      _aviso('Você já votou neste eleito. O voto é definitivo.');
+      return;
+    }
     setState(() => _enviando = true);
     try {
       await votar(e.id, aprova: aprova);
-      setState(() => _indice++);
+      ref.invalidate(placarProvider(e.id));
     } on Object catch (err) {
       _aviso(mensagemErroVoto(err));
     } finally {
@@ -241,6 +245,8 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
   Widget build(BuildContext context) {
     final dados = ref.watch(dadosProvider('camara'));
     final usuario = ref.watch(usuarioProvider).value;
+    final meusVotos =
+        ref.watch(meusVotosProvider).value ?? const <String, String>{};
     final tt = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
@@ -300,7 +306,8 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
                                   ? _CartaArrastavel(
                                       key: ValueKey(e.id),
                                       eleito: e,
-                                      habilitada: !_enviando,
+                                      habilitada: !_enviando &&
+                                          !meusVotos.containsKey(e.id),
                                       aoDecidir: (aprova) =>
                                           _avaliar(e, aprova),
                                       aoVerMais: () => _verFicha(e),
@@ -319,28 +326,51 @@ class _AvaliePageState extends ConsumerState<AvaliePage> {
               if (restantes.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 12, 8, 20),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _BotaoVoto(
-                          icone: Icons.thumb_down_alt_rounded,
-                          rotulo: 'Não aprovo',
-                          cor: Cores.despesa,
-                          onTap: _enviando
-                              ? null
-                              : () => _avaliar(restantes.first, false),
-                        ),
-                        Text('${_indice + 1} de ${eleitos.length}',
-                            style: tt.labelLarge),
-                        _BotaoVoto(
-                          icone: Icons.thumb_up_alt_rounded,
-                          rotulo: 'Aprovo',
-                          cor: Cores.receita,
-                          onTap: _enviando
-                              ? null
-                              : () => _avaliar(restantes.first, true),
-                        ),
-                      ]),
+                  child: meusVotos.containsKey(restantes.first.id)
+                      // Já votou: voto é definitivo, só segue para o próximo.
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                              Text('${_indice + 1} de ${eleitos.length}',
+                                  style: tt.labelLarge),
+                              const SizedBox(width: 16),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Cores.primaria,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 28, vertical: 16),
+                                  shape: const StadiumBorder(),
+                                ),
+                                onPressed: () => setState(() => _indice++),
+                                icon: const Icon(Icons.arrow_forward_rounded),
+                                label: const Text('Próximo',
+                                    style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800)),
+                              ),
+                            ])
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                              _BotaoVoto(
+                                icone: Icons.thumb_down_alt_rounded,
+                                rotulo: 'Não aprovo',
+                                cor: Cores.despesa,
+                                onTap: _enviando
+                                    ? null
+                                    : () => _avaliar(restantes.first, false),
+                              ),
+                              Text('${_indice + 1} de ${eleitos.length}',
+                                  style: tt.labelLarge),
+                              _BotaoVoto(
+                                icone: Icons.thumb_up_alt_rounded,
+                                rotulo: 'Aprovo',
+                                cor: Cores.receita,
+                                onTap: _enviando
+                                    ? null
+                                    : () => _avaliar(restantes.first, true),
+                              ),
+                            ]),
                 ),
             ],
           );
@@ -545,6 +575,9 @@ class _Carta extends ConsumerWidget {
           ),
           if (meuVoto != null)
             Positioned(
+                top: 16, left: 16, child: _ResultadoNaCarta(id: eleito.id)),
+          if (meuVoto != null)
+            Positioned(
               top: 16,
               right: 16,
               child: Container(
@@ -636,6 +669,45 @@ class _Carta extends ConsumerWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Depois do voto: quanto da população aprova esse eleito.
+class _ResultadoNaCarta extends ConsumerWidget {
+  const _ResultadoNaCarta({required this.id});
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tt = Theme.of(context).textTheme;
+    final p = ref.watch(placarProvider(id));
+    final texto = p.when(
+      data: (v) {
+        if (v == null) {
+          return emPeriodoEleitoral()
+              ? 'Resultado oculto (período eleitoral)'
+              : 'Resultado indisponível';
+        }
+        final total = v.$1 + v.$2;
+        if (total == 0) return 'Seja o primeiro a votar';
+        return '${(v.$1 / total * 100).round()}% aprovam · $total ${total == 1 ? 'voto' : 'votos'}';
+      },
+      loading: () => 'Contando votos…',
+      error: (_, __) => 'Não foi possível contar agora',
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.groups_rounded, color: Colors.white, size: 18),
+        const SizedBox(width: 6),
+        Text(texto,
+            style: tt.labelLarge
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+      ]),
     );
   }
 }

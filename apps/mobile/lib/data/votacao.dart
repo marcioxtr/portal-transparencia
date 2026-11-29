@@ -70,7 +70,7 @@ Future<void> votar(String politicoId, {required bool aprova}) async {
 
 /// Placar público de um político: (aprova, desaprova), contado pelo próprio
 /// Firestore (consulta de contagem, gratuita no plano Spark). Null se oculto.
-final placarProvider = FutureProvider.family<(int, int)?, String>((ref, id) async {
+final placarProvider = FutureProvider.autoDispose.family<(int, int)?, String>((ref, id) async {
   if (!firebaseAtivo || emPeriodoEleitoral()) return null;
   final base = FirebaseFirestore.instance.collection('votos').where('politicoId', isEqualTo: id);
   final r = await Future.wait([
@@ -100,7 +100,7 @@ final meusVotosProvider = StreamProvider<Map<String, String>>((ref) {
 /// Mensagem amigável para erros da função.
 String mensagemErroVoto(Object e) {
   if (e is FirebaseException && e.code == 'permission-denied') {
-    return 'Calma: espere alguns segundos entre um voto e outro.';
+    return 'Você já votou neste eleito. O voto é definitivo.';
   }
   return 'Não foi possível registrar o voto. Verifique sua conexão.';
 }
