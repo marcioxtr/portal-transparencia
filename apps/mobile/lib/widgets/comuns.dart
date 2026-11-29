@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../app/roteador.dart' show chaveNavegador;
+import '../features/visualizador/visualizador_page.dart' show ehPdf, idVideoYoutube;
 
 // ── Formatação ─────────────────────────────────────────────────────────────
 
@@ -45,8 +49,22 @@ String reaisCompacto(int? centavos) =>
 String dataBr(DateTime? d) => d == null ? '—' : _data.format(d);
 String dataHoraBr(DateTime d) => _dataHora.format(d);
 
-Future<void> abrirUrl(Uri url) =>
-    launchUrl(url, mode: LaunchMode.externalApplication);
+/// Abre um link. PDFs oficiais e vídeos do YouTube abrem DENTRO do app
+/// (lidos direto da fonte, sem cópia); o resto vai para o navegador.
+Future<void> abrirUrl(Uri url, {String? titulo}) async {
+  final ctx = chaveNavegador.currentContext;
+  if (ctx != null) {
+    if (ehPdf(url)) {
+      await GoRouter.of(ctx).push('/documento', extra: (url, titulo));
+      return;
+    }
+    if (idVideoYoutube(url) != null) {
+      await GoRouter.of(ctx).push('/video', extra: (url, titulo));
+      return;
+    }
+  }
+  await launchUrl(url, mode: LaunchMode.externalApplication);
+}
 
 // ── Estados ────────────────────────────────────────────────────────────────
 

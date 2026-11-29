@@ -30,6 +30,7 @@ import '../features/obras/obra_detalhe_page.dart';
 import '../features/obras/obras_page.dart';
 import '../features/painel/painel_page.dart';
 import '../features/sobre/sobre_page.dart';
+import '../features/visualizador/visualizador_page.dart';
 import '../widgets/vidro.dart';
 import 'casca.dart';
 
@@ -101,8 +102,13 @@ const _rotaInicial = String.fromEnvironment('ROTA_INICIAL', defaultValue: Rotas.
 /// Rota inicial do app. Testes sobrescrevem com `rotaInicialProvider.overrideWithValue`.
 final rotaInicialProvider = Provider<String>((_) => _rotaInicial);
 
+/// Navegador raiz: permite abrir PDFs e vídeos dentro do app a partir de
+/// qualquer lugar (ver `abrirUrl` em widgets/comuns.dart).
+final chaveNavegador = GlobalKey<NavigatorState>();
+
 final roteadorProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: chaveNavegador,
     initialLocation: ref.watch(rotaInicialProvider),
     // Deep links `transparenciasjbv://obras/slug` chegam com esquema e host;
     // convertemos para o caminho interno `/obras/slug`.
@@ -191,6 +197,20 @@ final roteadorProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'resultados', pageBuilder: (_, s) => _suave(s, const FundoVidro(child: ResultadosPage()))),
         ],
+      ),
+      GoRoute(
+        path: '/documento',
+        pageBuilder: (_, s) {
+          final (url, titulo) = s.extra! as (Uri, String?);
+          return _suave(s, DocumentoPage(url: url, titulo: titulo));
+        },
+      ),
+      GoRoute(
+        path: '/video',
+        pageBuilder: (_, s) {
+          final (url, titulo) = s.extra! as (Uri, String?);
+          return _suave(s, VideoPage(url: url, titulo: titulo));
+        },
       ),
       GoRoute(path: Rotas.pessoal, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PessoalPage()))),
       GoRoute(path: Rotas.mapaSite, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: MapaSitePage()))),

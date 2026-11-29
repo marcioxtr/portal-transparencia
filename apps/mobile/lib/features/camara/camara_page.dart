@@ -361,13 +361,13 @@ class _Sessoes extends StatelessWidget {
                   Wrap(spacing: 8, runSpacing: 6, children: [
                     if (u.strOuNulo('video') != null)
                       FilledButton.tonalIcon(
-                        onPressed: () => abrirUrl(Uri.parse(u.str('video'))),
+                        onPressed: () => abrirUrl(Uri.parse(u.str('video')), titulo: u.str('titulo')),
                         icon: const Icon(Icons.play_circle_outline, size: 18),
                         label: const Text('Assistir'),
                       ),
                     if (u.strOuNulo('ata') != null)
                       OutlinedButton.icon(
-                        onPressed: () => abrirUrl(Uri.parse(u.str('ata'))),
+                        onPressed: () => abrirUrl(Uri.parse(u.str('ata')), titulo: 'Ata — ${u.str('titulo')}'),
                         icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                         label: const Text('Ata (PDF)'),
                       ),
