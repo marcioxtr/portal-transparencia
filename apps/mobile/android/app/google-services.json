@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "875332040681",
+    "project_id": "app---to-de-olho",
+    "storage_bucket": "app---to-de-olho.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:875332040681:android:c7db27728a579ee7b07d78",
+        "android_client_info": {
+          "package_name": "br.com.neofusa.transparencia_sjbv"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs8ocVDS-d767plwI43Y7yZMjI-T1vV3A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

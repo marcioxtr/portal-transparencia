@@ -29,7 +29,6 @@ apps/mobile/android/local.properties
 apps/mobile/android/key.properties
 apps/mobile/android/app/*.jks
 apps/mobile/android/app/*.keystore
-apps/mobile/android/app/google-services.json
 
 # ── iOS ─────────────────────────────────────────────────────────────────────
 apps/mobile/ios/Pods/
@@ -39,7 +38,6 @@ apps/mobile/ios/Flutter/Flutter.podspec
 apps/mobile/ios/Flutter/ephemeral/
 apps/mobile/ios/Runner.xcworkspace/xcuserdata/
 apps/mobile/ios/Runner.xcodeproj/xcuserdata/
-apps/mobile/ios/Runner/GoogleService-Info.plist
 *.ipa
 *.apk
 *.aab
