@@ -112,7 +112,6 @@ class _Lista extends StatelessWidget {
         ),
         if (itens.isEmpty)
           const SliverFillRemaining(
-            hasScrollBody: false,
             child: Mensagem(icone: Icons.search_off, titulo: 'Nenhuma notícia encontrada'),
           )
         else

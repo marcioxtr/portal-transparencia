@@ -46,7 +46,7 @@ void main() {
     Rotas.licitacoes: 'Licitações e parcerias',
     Rotas.glossario: 'Empenho',
     Rotas.cobrar: 'e-SIC',
-    Rotas.sobre: 'Por que existe',
+    Rotas.sobre: 'independente',
     Rotas.documentos: 'Balancetes',
     Rotas.emendas: 'Emendas parlamentares',
     Rotas.contratos: 'Contratos',

@@ -45,24 +45,26 @@ class Vidro extends ThemeExtension<Vidro> {
   final Color fundoB;
   final double desfoque;
 
+  // Visual liso: fundo cinza-claro, cartões brancos com borda fina.
+  // Os nomes "vidro" ficaram por compatibilidade; não há mais desfoque.
   static const claro = Vidro(
-    superficie: Color(0x99FFFFFF),
-    superficieForte: Color(0xCCFFFFFF),
-    borda: Color(0x80FFFFFF),
-    brilho: Color(0xB3FFFFFF),
-    fundoA: Color(0xFFEEF1FF),
-    fundoB: Color(0xFFF7F8FC),
-    desfoque: 24,
+    superficie: Color(0xFFFFFFFF),
+    superficieForte: Color(0xFFFFFFFF),
+    borda: Color(0xFFE4E7EE),
+    brilho: Color(0xFFFFFFFF),
+    fundoA: Color(0xFFF4F5F8),
+    fundoB: Color(0xFFF4F5F8),
+    desfoque: 0,
   );
 
   static const escuro = Vidro(
-    superficie: Color(0x1FFFFFFF),
-    superficieForte: Color(0x33FFFFFF),
-    borda: Color(0x40FFFFFF),
-    brilho: Color(0x26FFFFFF),
-    fundoA: Color(0xFF0B1026),
-    fundoB: Color(0xFF1B1540),
-    desfoque: 28,
+    superficie: Color(0xFF1B1E2A),
+    superficieForte: Color(0xFF1B1E2A),
+    borda: Color(0xFF2C3040),
+    brilho: Color(0xFF1B1E2A),
+    fundoA: Color(0xFF101219),
+    fundoB: Color(0xFF101219),
+    desfoque: 0,
   );
 
   static Vidro of(BuildContext c) => Theme.of(c).extension<Vidro>()!;
@@ -110,23 +112,34 @@ ThemeData _tema(Brightness b, Vidro vidro) {
   final esquema = ColorScheme.fromSeed(
     seedColor: Cores.primaria,
     brightness: b,
-    surface: Colors.transparent,
   ).copyWith(
-    surface: escuro ? const Color(0xFF0E1230) : const Color(0xFFF4F6FF),
+    primary: Cores.primaria,
+    surface: vidro.superficie,
   );
   final base = ThemeData(colorScheme: esquema, useMaterial3: true);
-  final texto = base.textTheme.apply(
-    bodyColor: escuro ? const Color(0xFFF2F3F8) : const Color(0xFF14172B),
-    displayColor: escuro ? Colors.white : const Color(0xFF0E1230),
-  );
+  // Letras um pouco maiores que o padrão: o público é amplo e leigo.
+  final texto = base.textTheme
+      .copyWith(
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 17, height: 1.4),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 16, height: 1.4),
+        bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 14, height: 1.35),
+        labelMedium: base.textTheme.labelMedium?.copyWith(fontSize: 14),
+        labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 13),
+        titleMedium: base.textTheme.titleMedium?.copyWith(fontSize: 18),
+      )
+      .apply(
+        bodyColor: escuro ? const Color(0xFFF2F3F8) : const Color(0xFF1A1D29),
+        displayColor: escuro ? Colors.white : const Color(0xFF11131C),
+      );
 
   return base.copyWith(
     extensions: [vidro],
-    scaffoldBackgroundColor: Colors.transparent,
+    scaffoldBackgroundColor: vidro.fundoA,
     textTheme: texto.copyWith(
       headlineMedium: texto.headlineMedium?.copyWith(
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: -0.5,
+        height: 1.2,
       ),
       headlineSmall: texto.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -136,7 +149,7 @@ ThemeData _tema(Brightness b, Vidro vidro) {
       titleMedium: texto.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.transparent,
+      backgroundColor: vidro.fundoA,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -157,15 +170,15 @@ ThemeData _tema(Brightness b, Vidro vidro) {
       filled: true,
       fillColor: vidro.superficie,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: vidro.borda),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: vidro.borda),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Cores.primaria, width: 1.5),
       ),
     ),
@@ -175,7 +188,7 @@ ThemeData _tema(Brightness b, Vidro vidro) {
       shape: const StadiumBorder(),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: escuro ? const Color(0xF2151A3A) : const Color(0xF5FFFFFF),
+      backgroundColor: vidro.superficie,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
@@ -183,7 +196,7 @@ ThemeData _tema(Brightness b, Vidro vidro) {
       ),
     ),
     drawerTheme: DrawerThemeData(
-      backgroundColor: escuro ? const Color(0xF0101433) : const Color(0xF5F7F8FF),
+      backgroundColor: vidro.superficie,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(28)),

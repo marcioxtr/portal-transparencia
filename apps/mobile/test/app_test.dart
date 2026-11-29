@@ -21,8 +21,8 @@ void main() {
     expect(find.text('Tô de Olho'), findsOneWidget);
     expect(find.textContaining('Para onde vai o dinheiro'), findsOneWidget);
     // Primeiro cartão do painel (vindo do asset embarcado dados/<ano>.json).
-    expect(find.text('Entrou'), findsOneWidget);
-    expect(find.text('Saiu (pago)'), findsOneWidget);
+    expect(find.text('Quanto dinheiro entrou?'), findsOneWidget);
+    expect(find.text('Quanto foi gasto?'), findsOneWidget);
 
     // Navegação só pelo menu ☰
     Future<void> abrirPeloMenu(String rotulo) async {

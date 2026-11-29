@@ -90,7 +90,7 @@ class _Atalhos extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.25,
+      childAspectRatio: 1.05,
       children: [
         for (final (titulo, sub, icone, cor, rota) in itens)
           CartaoVidro(

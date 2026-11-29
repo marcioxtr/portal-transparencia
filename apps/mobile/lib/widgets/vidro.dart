@@ -1,95 +1,25 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../app/tema.dart';
 
-/// Fundo com profundidade: gradiente + "bolhas" de cor da marca flutuando
-/// lentamente. Tudo o que é vidro fica em cima disso.
-class FundoVidro extends StatefulWidget {
+/// Fundo liso. (Antes tinha bolhas de cor animadas; foi simplificado para
+/// leitura mais fácil — o nome ficou por compatibilidade.)
+class FundoVidro extends StatelessWidget {
   const FundoVidro({super.key, required this.child});
   final Widget child;
 
   @override
-  State<FundoVidro> createState() => _FundoVidroState();
+  Widget build(BuildContext context) =>
+      ColoredBox(color: Vidro.of(context).fundoA, child: child);
 }
 
-class _FundoVidroState extends State<FundoVidro>
-    with SingleTickerProviderStateMixin {
-  late final _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 28),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final v = Vidro.of(context);
-    final escuro = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [v.fundoA, v.fundoB],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedBuilder(
-            animation: _ctrl,
-            builder: (context, _) => CustomPaint(
-              painter: _BolhasPainter(_ctrl.value, escuro ? 0.42 : 0.30),
-            ),
-          ),
-          widget.child,
-        ],
-      ),
-    );
-  }
-}
-
-class _BolhasPainter extends CustomPainter {
-  _BolhasPainter(this.t, this.opacidade);
-  final double t;
-  final double opacidade;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cores = [Cores.violeta, Cores.azulCeu, Cores.rosa, Cores.verde];
-    for (var i = 0; i < cores.length; i++) {
-      final fase = t * 2 * math.pi + i * math.pi / 2;
-      final cx = size.width * (0.5 + 0.42 * math.cos(fase * (i.isEven ? 1 : -1) + i));
-      final cy = size.height * (0.45 + 0.38 * math.sin(fase * 0.7 + i * 1.3));
-      final r = size.shortestSide * (0.38 + 0.08 * math.sin(fase + i));
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: [cores[i].withValues(alpha: opacidade), cores[i].withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r))
-        ..blendMode = BlendMode.plus;
-      canvas.drawCircle(Offset(cx, cy), r, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BolhasPainter old) => old.t != t;
-}
-
-/// Cartão de vidro: desfoque do que está atrás, superfície translúcida,
-/// borda luminosa e um brilho no topo. Toque opcional.
+/// Cartão branco com borda fina. Toque opcional; `cor` dá um leve tom.
 class CartaoVidro extends StatelessWidget {
   const CartaoVidro({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
-    this.raio = 26,
+    this.raio = 20,
     this.onTap,
     this.forte = false,
     this.cor,
@@ -108,40 +38,13 @@ class CartaoVidro extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = Vidro.of(context);
     final borda = BorderRadius.circular(raio);
-    final base = forte ? v.superficieForte : v.superficie;
+    final fundo = cor == null ? v.superficie : Color.alphaBlend(cor!.withValues(alpha: 0.07), v.superficie);
     final conteudo = Padding(padding: padding, child: child);
-
-    return ClipRRect(
-      borderRadius: borda,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: v.desfoque, sigmaY: v.desfoque),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: borda,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(cor?.withValues(alpha: 0.10) ?? Colors.transparent, v.brilho),
-                Color.alphaBlend(cor?.withValues(alpha: 0.06) ?? Colors.transparent, base),
-              ],
-            ),
-            border: Border.all(color: v.borda, width: 1),
-          ),
-          child: onTap == null
-              ? conteudo
-              : Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: onTap,
-                    borderRadius: borda,
-                    splashColor: Colors.white.withValues(alpha: 0.08),
-                    highlightColor: Colors.white.withValues(alpha: 0.05),
-                    child: conteudo,
-                  ),
-                ),
-        ),
-      ),
+    return Material(
+      color: fundo,
+      shape: RoundedRectangleBorder(borderRadius: borda, side: BorderSide(color: v.borda)),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? conteudo : InkWell(onTap: onTap, child: conteudo),
     );
   }
 }

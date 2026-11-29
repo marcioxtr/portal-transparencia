@@ -123,14 +123,18 @@ class _Corpo extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final parcial = p.meses.length < 12;
     final itens = <Widget>[
-      _Resumo(p: p, parcial: parcial),
+      _ResumoSimples(p: p, parcial: parcial),
+      _ParaOndeFoi(p: p),
+      _DeOndeVeio(p: p),
+      _QuemMaisRecebeu(p: p),
       const _Atalhos(),
+      const _CabecalhoDetalhes(),
       _Mensal(p: p),
+      const _Historico(),
       _DeOndeVem(p: p),
       _ParaOndeVai(p: p),
       _QuemRecebe(p: p),
       _Orgaos(p: p),
-      const _Historico(),
       CartaoVidro(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -182,199 +186,247 @@ class _Corpo extends ConsumerWidget {
 
 // ── Resumo ─────────────────────────────────────────────────────────────────
 
-class _Resumo extends StatelessWidget {
-  const _Resumo({required this.p, required this.parcial});
+// ── Versão simples (topo da tela) ───────────────────────────────────────────
+
+const _mesesExtenso = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+String _r(double v) => reaisCurto((v * 100).round());
+
+/// Três cartões grandes: quanto entrou, quanto saiu, quanto sobrou — cada um
+/// com uma frase em linguagem do dia a dia.
+class _ResumoSimples extends StatelessWidget {
+  const _ResumoSimples({required this.p, required this.parcial});
   final Painel p;
   final bool parcial;
 
   @override
   Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
+    final periodo = parcial ? 'de janeiro a ${_mesesExtenso[p.meses.last - 1]} de ${p.ano}' : 'em ${p.ano}';
+    final porMorador = p.porHabitante(p.pago);
     final saldo = p.receitaTotal - p.pago;
-    final porHab = p.porHabitante(p.pago);
-    return CartaoVidro(
-      forte: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Text('${p.ano}', style: tt.titleLarge),
-            const SizedBox(width: 8),
-            if (parcial)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Cores.amarelo.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text('até ${_meses[p.meses.last - 1]}', style: tt.labelSmall),
-              ),
-          ]),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _Kpi(
-                  rotulo: 'Entrou',
-                  valor: p.receitaTotal,
-                  cor: Cores.receita,
-                  icone: Icons.south_west_rounded,
-                  termo: 'receita',
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Kpi(
-                  rotulo: 'Saiu (pago)',
-                  valor: p.pago,
-                  cor: Cores.despesa,
-                  icone: Icons.north_east_rounded,
-                  termo: 'pago',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _BarraDupla(receita: p.receitaTotal, empenhado: p.empenhado, pago: p.pago),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _Etiqueta(
-                icone: Icons.assignment_outlined,
-                texto: 'Comprometido (empenhado): ${reaisCurto((p.empenhado * 100).round())}',
-                termo: 'empenho',
-              ),
-              _Etiqueta(
-                icone: saldo >= 0 ? Icons.savings_outlined : Icons.warning_amber_rounded,
-                texto: saldo >= 0
-                    ? 'Sobrou em caixa: ${reaisCurto((saldo * 100).round())}'
-                    : 'Pagou mais do que arrecadou: ${reaisCurto((-saldo * 100).round())}',
-              ),
-              if (porHab != null)
-                _Etiqueta(
-                  icone: Icons.person_outline,
-                  texto: 'Gasto por morador: ${reais((porHab * 100).round())}',
-                ),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        _CartaoNumero(
+          icone: Icons.south_west_rounded,
+          cor: Cores.receita,
+          pergunta: 'Quanto dinheiro entrou?',
+          valor: _r(p.receitaTotal),
+          explicacao: 'Foi o que a cidade recebeu $periodo, somando impostos pagos pelos moradores '
+              '(como o IPTU) e repasses do Governo Federal e do Estado.',
+          termo: 'receita',
+        ),
+        const SizedBox(height: 12),
+        _CartaoNumero(
+          icone: Icons.north_east_rounded,
+          cor: Cores.despesa,
+          pergunta: 'Quanto foi gasto?',
+          valor: _r(p.pago),
+          explicacao: 'É o que já saiu do caixa $periodo para pagar salários, serviços, obras e compras.'
+              '${porMorador != null ? ' Dá ${reais((porMorador * 100).round())} por morador.' : ''}',
+          termo: 'pago',
+        ),
+        const SizedBox(height: 12),
+        _CartaoNumero(
+          icone: saldo >= 0 ? Icons.savings_outlined : Icons.warning_amber_rounded,
+          cor: saldo >= 0 ? Cores.azulCeu : Cores.laranja,
+          pergunta: saldo >= 0 ? 'Sobrou dinheiro?' : 'Faltou dinheiro?',
+          valor: _r(saldo.abs()),
+          explicacao: saldo >= 0
+              ? 'Entrou mais do que saiu $periodo. Parte disso já está prometida para contas que ainda vão ser pagas '
+                  '(${_r(p.empenhado - p.pago)} em compromissos assumidos).'
+              : 'Saiu mais do que entrou $periodo. A diferença costuma vir de dinheiro guardado de anos anteriores.',
+          termo: 'empenho',
+        ),
+      ],
     );
   }
 }
 
-class _Kpi extends StatelessWidget {
-  const _Kpi({required this.rotulo, required this.valor, required this.cor, required this.icone, this.termo});
-  final String rotulo;
-  final double valor;
-  final Color cor;
+class _CartaoNumero extends StatelessWidget {
+  const _CartaoNumero({
+    required this.icone,
+    required this.cor,
+    required this.pergunta,
+    required this.valor,
+    required this.explicacao,
+    this.termo,
+  });
   final IconData icone;
+  final Color cor;
+  final String pergunta, valor, explicacao;
   final String? termo;
 
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: termo == null ? null : () => abrirTermo(context, termo!),
-      borderRadius: BorderRadius.circular(14),
+    return CartaoVidro(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
             Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(color: cor.withValues(alpha: 0.2), shape: BoxShape.circle),
-              child: Icon(icone, size: 14, color: cor),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(color: cor.withValues(alpha: 0.15), shape: BoxShape.circle),
+              child: Icon(icone, size: 18, color: cor),
             ),
-            const SizedBox(width: 6),
-            Flexible(child: Text(rotulo, style: tt.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(pergunta, style: tt.titleMedium)),
+            if (termo != null)
+              IconButton(
+                tooltip: 'O que significa?',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.help_outline_rounded, size: 22),
+                onPressed: () => abrirTermo(context, termo!),
+              ),
           ]),
           const SizedBox(height: 6),
-          NumeroAnimado(
-            valor: valor,
-            formatar: (v) => reaisCurto((v * 100).round()),
-            estilo: tt.headlineSmall?.copyWith(color: cor),
-          ),
+          Text(valor, style: tt.headlineMedium?.copyWith(color: cor, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(explicacao, style: tt.bodyMedium),
         ],
       ),
     );
   }
 }
 
-class _BarraDupla extends StatelessWidget {
-  const _BarraDupla({required this.receita, required this.empenhado, required this.pago});
-  final double receita, empenhado, pago;
+/// Lista curta (top 3) com uma frase-resumo e botão para ver tudo.
+class _Top3 extends StatelessWidget {
+  const _Top3({
+    required this.pergunta,
+    required this.resumo,
+    required this.itens,
+    this.verTudo,
+  });
+  final String pergunta;
+  final String resumo;
+  final List<(String, String, String?)> itens; // (nome, valor, explicação)
+  final VoidCallback? verTudo;
 
   @override
   Widget build(BuildContext context) {
-    final max = [receita, empenhado, pago].reduce((a, b) => a > b ? a : b);
-    Widget linha(String r, double v, Color c) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(children: [
-            SizedBox(width: 92, child: Text(r, style: Theme.of(context).textTheme.labelMedium)),
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: Stack(children: [
-                  Container(height: 10, color: Vidro.of(context).superficie),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: max == 0 ? 0 : v / max),
-                    duration: const Duration(milliseconds: 1000),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, f, __) => FractionallySizedBox(
-                      widthFactor: f,
-                      child: Container(
-                        height: 10,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [c, c.withValues(alpha: 0.6)]),
-                          boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 8)],
-                        ),
-                      ),
+    final tt = Theme.of(context).textTheme;
+    return CartaoVidro(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(pergunta, style: tt.titleLarge),
+          const SizedBox(height: 4),
+          Text(resumo, style: tt.bodyMedium),
+          const SizedBox(height: 8),
+          for (final (i, (nome, valor, expl)) in itens.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: Cores.serie(i).withValues(alpha: 0.15), shape: BoxShape.circle),
+                    child: Text('${i + 1}', style: tt.labelLarge?.copyWith(color: Cores.serie(i), fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(nome, style: tt.titleMedium),
+                        if (expl != null) Text(expl, style: tt.bodySmall),
+                      ],
                     ),
                   ),
-                ]),
+                  const SizedBox(width: 8),
+                  Text(valor, style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                ],
               ),
             ),
-          ]),
-        );
-    return Column(children: [
-      linha('Arrecadado', receita, Cores.receita),
-      linha('Empenhado', empenhado, Cores.laranja),
-      linha('Pago', pago, Cores.despesa),
-    ]);
+          ],
+          if (verTudo != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(onPressed: verTudo, child: const Text('Ver a lista completa')),
+            ),
+        ],
+      ),
+    );
   }
 }
 
-class _Etiqueta extends StatelessWidget {
-  const _Etiqueta({required this.icone, required this.texto, this.termo});
-  final IconData icone;
-  final String texto;
-  final String? termo;
+class _ParaOndeFoi extends StatelessWidget {
+  const _ParaOndeFoi({required this.p});
+  final Painel p;
 
   @override
   Widget build(BuildContext context) {
-    final v = Vidro.of(context);
-    return InkWell(
-      onTap: termo == null ? null : () => abrirTermo(context, termo!),
-      borderRadius: BorderRadius.circular(100),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: v.superficie,
-          borderRadius: BorderRadius.circular(100),
-          border: Border.all(color: v.borda),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icone, size: 14),
-          const SizedBox(width: 6),
-          Flexible(child: Text(texto, style: Theme.of(context).textTheme.labelMedium, softWrap: true)),
-          if (termo != null) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.info_outline, size: 12, color: Theme.of(context).colorScheme.outline),
-          ],
-        ]),
+    final f = p.despesasPorFuncao;
+    if (f.isEmpty) return const SizedBox.shrink();
+    final total = f.fold<double>(0, (s, x) => s + x.empenhado);
+    final top = f.take(3).toList();
+    final pct = (top.first.empenhado / total * 100).round();
+    return _Top3(
+      pergunta: 'Para onde foi o dinheiro?',
+      resumo: 'A área que mais recebeu foi ${top.first.nome}: de cada R\$ 100 gastos, R\$ $pct foram para ela.',
+      itens: [
+        for (final x in top) (x.nome, '${(x.empenhado / total * 100).round()}%', _explicacaoFuncao(x.codigo)),
+      ],
+      verTudo: () => context.push(Rotas.comparar),
+    );
+  }
+}
+
+class _DeOndeVeio extends StatelessWidget {
+  const _DeOndeVeio({required this.p});
+  final Painel p;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = p.receitasPorCategoria;
+    if (c.isEmpty) return const SizedBox.shrink();
+    final top = c.take(3).toList();
+    return _Top3(
+      pergunta: 'De onde veio o dinheiro?',
+      resumo: 'A maior parte não vem de impostos pagos aqui: vem de repasses do Governo Federal e do Estado.',
+      itens: [for (final x in top) (x.nome, _r(x.valor), x.explicacao)],
+    );
+  }
+}
+
+class _QuemMaisRecebeu extends StatelessWidget {
+  const _QuemMaisRecebeu({required this.p});
+  final Painel p;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = p.topFornecedores.where((f) => !f.interno).take(3).toList();
+    if (top.isEmpty) return const SizedBox.shrink();
+    return _Top3(
+      pergunta: 'Quem mais recebeu da Prefeitura?',
+      resumo: 'Empresas e entidades que mais tiveram dinheiro reservado para elas ${p.meses.length < 12 ? 'neste ano' : 'em ${p.ano}'}.',
+      itens: [for (final x in top) (_titulo(x.nome), _r(x.empenhado), null)],
+      verTudo: () => context.push(Rotas.contratos),
+    );
+  }
+}
+
+class _CabecalhoDetalhes extends StatelessWidget {
+  const _CabecalhoDetalhes();
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Quer ir mais fundo?', style: tt.headlineSmall),
+          const SizedBox(height: 4),
+          Text('Abaixo estão os mesmos números com gráficos e todos os detalhes.', style: tt.bodyMedium),
+        ],
       ),
     );
   }

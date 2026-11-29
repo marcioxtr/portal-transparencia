@@ -15,7 +15,31 @@ String reais(int? centavos) =>
     centavos == null ? '—' : _moeda.format(centavos / 100);
 
 /// `R$ 1,2 mi`, `R$ 350 mil` — para cards e resumos.
-String reaisCurto(int? centavos) =>
+/// Valor arredondado e por extenso, para leigos: "R$ 558 milhões",
+/// "R$ 1,2 bilhão", "R$ 350 mil". O valor exato fica nas telas de detalhe.
+String reaisCurto(int? centavos) {
+  if (centavos == null) return '—';
+  final v = centavos / 100;
+  final a = v.abs();
+  String n(double x) {
+    final casas = x >= 100 || x == x.roundToDouble() ? 0 : 1;
+    return NumberFormat.decimalPatternDigits(locale: 'pt_BR', decimalDigits: casas).format(x);
+  }
+  final sinal = v < 0 ? '-' : '';
+  if (a >= 1e9) {
+    final x = a / 1e9;
+    return 'R\$ $sinal${n(x)} ${x < 2 ? 'bilhão' : 'bilhões'}';
+  }
+  if (a >= 1e6) {
+    final x = a / 1e6;
+    return 'R\$ $sinal${n(x)} ${x < 2 ? 'milhão' : 'milhões'}';
+  }
+  if (a >= 1e4) return 'R\$ $sinal${n(a / 1e3)} mil';
+  return _moeda.format(v);
+}
+
+// Mantido para gráficos com pouco espaço (eixos): "R$ 558 mi".
+String reaisCompacto(int? centavos) =>
     centavos == null ? '—' : _moedaCompacta.format(centavos / 100);
 
 String dataBr(DateTime? d) => d == null ? '—' : _data.format(d);
