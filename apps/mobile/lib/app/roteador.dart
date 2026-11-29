@@ -174,7 +174,7 @@ final roteadorProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Rotas.camara,
-        pageBuilder: (_, s) => _suave(s, const FundoVidro(child: CamaraPage())),
+        pageBuilder: (_, s) => _suave(s, FundoVidro(child: CamaraPage(abaInicial: int.tryParse(s.uri.queryParameters['aba'] ?? '') ?? 0))),
         routes: [
           GoRoute(
             path: 'vereador/:id',
