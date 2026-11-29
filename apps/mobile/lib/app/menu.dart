@@ -65,6 +65,7 @@ class MenuLateral extends StatelessWidget {
             _Item(Icons.folder_outlined, 'Documentos (balancetes, folha…)', () => ir(Rotas.documentos)),
             _Item(Icons.local_hospital_outlined, 'Serviços: saúde, escolas, departamentos', () => empurrar(Rotas.servicos)),
             _Secao('Agir'),
+            _Item(Icons.thumbs_up_down_outlined, 'Aprovo ou não aprovo? Avalie os eleitos', () => empurrar(Rotas.avalie)),
             _Item(Icons.record_voice_over_outlined, 'Cobrar a Prefeitura', () => empurrar(Rotas.cobrar)),
             _Item(Icons.groups_outlined, 'Participar dos conselhos', () => empurrar(Rotas.conselhos)),
             _Secao('No site oficial'),

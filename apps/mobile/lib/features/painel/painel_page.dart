@@ -440,6 +440,7 @@ class _Atalhos extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itens = <(IconData, String, String, Color, String)>[
+      (Icons.thumbs_up_down_outlined, 'Avalie', 'aprova ou não os eleitos', Cores.verde, Rotas.avalie),
       (Icons.construction_outlined, 'Obras', 'no mapa, com % pago', Cores.laranja, Rotas.obras),
       (Icons.how_to_vote_outlined, 'Câmara', 'vereadores e votos', Cores.violeta, Rotas.camara),
       (Icons.compare_arrows_rounded, 'Comparar', 'anos e mandatos', Cores.azulCeu, Rotas.comparar),

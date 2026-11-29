@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "votos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "politicoId", "order": "ASCENDING" },
+        { "fieldPath": "voto", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

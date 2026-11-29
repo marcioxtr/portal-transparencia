@@ -1,0 +1,54 @@
+rules_version = '2';
+// Tô de Olho — votação "aprovo / não aprovo" dos eleitos, no plano GRATUITO
+// (Spark, sem Cloud Functions). Toda a segurança está aqui; o Google aplica
+// estas regras no servidor dele, o celular não consegue contorná-las.
+//
+//  • Só quem está logado vota (conta Google).
+//  • Um voto por conta em cada eleito: o documento é votos/{uid}_{politicoId}.
+//  • Só é possível votar em "prefeito-AAAA", "vice-AAAA" ou "vereador-N".
+//  • Freio: no máximo 1 voto a cada 5 segundos por conta.
+//  • Período eleitoral (16/08 a 31/10 de anos pares): ninguém consegue ler a
+//    contagem dos outros (Lei 9.504/97, art. 33, §5º). Votar continua liberado.
+//  • App Check é exigido na configuração do projeto (Firebase console).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function periodoEleitoral() {
+      let t = request.time;
+      return t.year() % 2 == 0
+        && ((t.month() == 8 && t.day() >= 16) || t.month() == 9 || t.month() == 10);
+    }
+
+    function votoValido(uid, politicoId) {
+      let d = request.resource.data;
+      return request.auth != null
+        && request.auth.uid == uid
+        && d.keys().hasOnly(['uid', 'politicoId', 'voto', 'em'])
+        && d.uid == uid
+        && d.politicoId == politicoId
+        && politicoId.matches('^(prefeito|vice)-[0-9]{4}$|^vereador-[0-9]{1,6}$')
+        && d.voto in ['aprova', 'desaprova']
+        && d.em == request.time;
+    }
+
+    match /votos/{votoId} {
+      // Ler o próprio voto: sempre. Ler/contar os votos dos outros: fora do período eleitoral.
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow list: if (request.auth != null && resource.data.uid == request.auth.uid)
+                  || !periodoEleitoral();
+
+      allow create: if votoId == request.auth.uid + '_' + request.resource.data.politicoId
+                    && votoValido(request.auth.uid, request.resource.data.politicoId);
+
+      allow update: if votoId == request.auth.uid + '_' + resource.data.politicoId
+                    && votoValido(request.auth.uid, resource.data.politicoId)
+                    && request.time > resource.data.em + duration.value(5, 's');
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

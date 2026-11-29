@@ -1,0 +1,587 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/tema.dart';
+import '../../data/dados_remotos.dart';
+import '../../data/votacao.dart';
+import '../../widgets/comuns.dart';
+import '../../widgets/vidro.dart';
+import '../camara/camara_page.dart' show FotoPessoa, FotoVereador;
+
+/// Um eleito avaliável (prefeito, vice ou vereador do mandato atual).
+class Eleito {
+  const Eleito({
+    required this.id,
+    required this.nome,
+    required this.cargo,
+    this.partido,
+    this.foto,
+    this.pastaFoto = 'vereadores',
+    this.fatos = const [],
+    this.idVereador,
+  });
+  final String id; // ex.: vereador-46, prefeito-2025
+  final String nome, cargo;
+  final String? partido, foto;
+  final String pastaFoto;
+  final List<(String, String)> fatos; // (rótulo, valor) vindos de fonte oficial
+  final int? idVereador;
+}
+
+/// Monta a lista de eleitos a partir de dados/camara.json (SAPL + TSE).
+List<Eleito> eleitosDe(Map<String, dynamic> j) {
+  final gestoes = j.lista('gestoes');
+  if (gestoes.isEmpty) return const [];
+  final atual =
+      gestoes.firstWhere((g) => g.bool_('atual'), orElse: () => gestoes.last);
+  final ano = atual.str('inicio').substring(0, 4);
+  final fim = atual.str('fim').substring(0, 4);
+  final legislatura = atual.int_('id', atual.int_('numero')).toString();
+  final porId = {for (final v in j.lista('vereadores')) v.int_('id'): v};
+  final out = <Eleito>[];
+  if (atual.strOuNulo('prefeito') != null) {
+    out.add(Eleito(
+      id: 'prefeito-$ano',
+      nome: atual.str('prefeito'),
+      cargo: 'Prefeito(a) · $ano–$fim',
+      partido: atual.strOuNulo('prefeitoPartido'),
+      foto: atual.strOuNulo('prefeitoFoto'),
+      pastaFoto: 'prefeitos',
+      fatos: [
+        ('Responsável por', 'toda a Prefeitura: saúde, educação, obras, folha'),
+        ('Leis aprovadas no mandato', '${atual.int_('leis')}'),
+      ],
+    ));
+  }
+  if (atual.strOuNulo('vice') != null) {
+    out.add(Eleito(
+      id: 'vice-$ano',
+      nome: atual.str('vice'),
+      cargo: 'Vice-prefeito(a) · $ano–$fim',
+      partido: atual.strOuNulo('vicePartido'),
+      foto: atual.strOuNulo('viceFoto'),
+      pastaFoto: 'prefeitos',
+      fatos: const [
+        ('Função', 'substitui o prefeito e coordena áreas delegadas')
+      ],
+    ));
+  }
+  for (final idNum in (atual['vereadores'] as List? ?? const []).cast<num>()) {
+    final v = porId[idNum.toInt()];
+    if (v == null) continue;
+    final est = v.mapa('estatisticas');
+    final e = (est[legislatura] as Map<String, dynamic>?) ??
+        (est.isEmpty
+            ? const <String, dynamic>{}
+            : est.values.last as Map<String, dynamic>);
+    final votos = e.mapa('votos');
+    final presencas = e.int_('presencas');
+    final sessoes = e.int_('sessoes');
+    out.add(Eleito(
+      id: 'vereador-${idNum.toInt()}',
+      idVereador: idNum.toInt(),
+      nome: v.str('nome'),
+      cargo: 'Vereador(a) · $ano–$fim',
+      partido: v.strOuNulo('partido'),
+      foto: v.strOuNulo('foto'),
+      fatos: [
+        ('Propostas apresentadas', '${e.int_('total')}'),
+        if (sessoes > 0)
+          (
+            'Presença nas sessões',
+            '${(presencas / sessoes * 100).clamp(0, 100).round()}% ($presencas de $sessoes)'
+          ),
+        if (votos.isNotEmpty)
+          (
+            'Votou nas sessões',
+            '${votos.int_('sim')} sim · ${votos.int_('nao')} não'
+          ),
+        ('Emendas ao orçamento', '${e.int_('emendasImpositivas')}'),
+      ],
+    ));
+  }
+  return out;
+}
+
+class AvaliePage extends ConsumerStatefulWidget {
+  const AvaliePage({super.key});
+
+  @override
+  ConsumerState<AvaliePage> createState() => _AvaliePageState();
+}
+
+class _AvaliePageState extends ConsumerState<AvaliePage> {
+  int _indice = 0;
+  bool _enviando = false;
+
+  Future<void> _avaliar(Eleito e, bool aprova) async {
+    if (!firebaseAtivo) {
+      _aviso(
+          'A votação ainda está sendo preparada. Em breve você poderá avaliar.');
+      setState(() => _indice++);
+      return;
+    }
+    if (ref.read(usuarioProvider).value == null) {
+      await _pedirLogin();
+      if (ref.read(usuarioProvider).value == null) return;
+    }
+    setState(() => _enviando = true);
+    try {
+      await votar(e.id, aprova: aprova);
+      setState(() => _indice++);
+    } on Object catch (err) {
+      _aviso(mensagemErroVoto(err));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  void _aviso(String t) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _pedirLogin() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Entre para votar',
+                  style: Theme.of(ctx).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text(
+                'Cada pessoa vota uma vez em cada eleito, e pode mudar de ideia depois. '
+                'Usamos sua conta Google só para garantir isso; seu nome e seu voto nunca aparecem para ninguém.',
+                style: Theme.of(ctx).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.login),
+                  label: const Text('Entrar com Google'),
+                  onPressed: () async {
+                    try {
+                      await entrarComGoogle();
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    } on Object catch (_) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                            content: Text(
+                                'Não foi possível entrar. Tente de novo.')));
+                      }
+                    }
+                  },
+                ),
+              ),
+            ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dados = ref.watch(dadosProvider('camara'));
+    final usuario = ref.watch(usuarioProvider).value;
+    final tt = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Aprovo ou não aprovo?'),
+        actions: [
+          IconButton(
+            tooltip: 'Resultados',
+            icon: const Icon(Icons.leaderboard_outlined),
+            onPressed: () => context.push('/avalie/resultados'),
+          ),
+          if (usuario != null)
+            IconButton(
+                tooltip: 'Sair',
+                icon: const Icon(Icons.logout),
+                onPressed: sair),
+        ],
+      ),
+      body: Async(
+        valor: dados,
+        aoTentarDeNovo: () => ref.invalidate(dadosProvider('camara')),
+        dado: (j) {
+          final eleitos = eleitosDe(j);
+          final restantes = eleitos.skip(_indice).toList();
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  'Avalie o trabalho de quem foi eleito pelo voto. Arraste para a direita se aprova, '
+                  'para a esquerda se não aprova. Os números do cartão vêm da Câmara e do TSE.',
+                  style: tt.bodyMedium,
+                ),
+              ),
+              if (!firebaseAtivo)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Aviso(
+                      'Votação em preparação: você já pode conhecer os eleitos; os votos serão abertos em breve.'),
+                ),
+              Expanded(
+                child: restantes.isEmpty
+                    ? Mensagem(
+                        icone: Icons.check_circle_outline,
+                        titulo:
+                            'Você avaliou todos os ${eleitos.length} eleitos',
+                        texto: 'Pode voltar quando quiser para mudar seu voto.',
+                        acao: () => setState(() => _indice = 0),
+                        rotuloAcao: 'Recomeçar',
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Stack(
+                          children: [
+                            for (final (i, e)
+                                in restantes.take(3).toList().reversed.indexed)
+                              _i(i, restantes.take(3).length) == 0
+                                  ? _CartaArrastavel(
+                                      key: ValueKey(e.id),
+                                      eleito: e,
+                                      habilitada: !_enviando,
+                                      aoDecidir: (aprova) =>
+                                          _avaliar(e, aprova),
+                                    )
+                                  : Positioned.fill(
+                                      top: 10.0 *
+                                          _i(i, restantes.take(3).length),
+                                      child: IgnorePointer(
+                                          child:
+                                              _Carta(eleito: e, opaca: true)),
+                                    ),
+                          ],
+                        ),
+                      ),
+              ),
+              if (restantes.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 20),
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _BotaoVoto(
+                          icone: Icons.thumb_down_alt_rounded,
+                          rotulo: 'Não aprovo',
+                          cor: Cores.despesa,
+                          onTap: _enviando
+                              ? null
+                              : () => _avaliar(restantes.first, false),
+                        ),
+                        Text('${_indice + 1} de ${eleitos.length}',
+                            style: tt.labelLarge),
+                        _BotaoVoto(
+                          icone: Icons.thumb_up_alt_rounded,
+                          rotulo: 'Aprovo',
+                          cor: Cores.receita,
+                          onTap: _enviando
+                              ? null
+                              : () => _avaliar(restantes.first, true),
+                        ),
+                      ]),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // posição na pilha a partir do índice invertido
+  int _i(int invertido, int total) => total - 1 - invertido;
+}
+
+class _BotaoVoto extends StatelessWidget {
+  const _BotaoVoto(
+      {required this.icone,
+      required this.rotulo,
+      required this.cor,
+      this.onTap});
+  final IconData icone;
+  final String rotulo;
+  final Color cor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Material(
+        color: cor.withValues(alpha: 0.12),
+        shape: CircleBorder(side: BorderSide(color: cor, width: 2)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Icon(icone, color: cor, size: 30)),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(rotulo, style: Theme.of(context).textTheme.labelLarge),
+    ]);
+  }
+}
+
+class _CartaArrastavel extends StatefulWidget {
+  const _CartaArrastavel(
+      {super.key,
+      required this.eleito,
+      required this.aoDecidir,
+      required this.habilitada});
+  final Eleito eleito;
+  final ValueChanged<bool> aoDecidir;
+  final bool habilitada;
+
+  @override
+  State<_CartaArrastavel> createState() => _CartaArrastavelState();
+}
+
+class _CartaArrastavelState extends State<_CartaArrastavel>
+    with SingleTickerProviderStateMixin {
+  Offset _desloc = Offset.zero;
+  late final AnimationController _volta = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 220))
+    ..addListener(() => setState(() => _desloc = Offset.lerp(
+        _inicioVolta, Offset.zero, Curves.easeOut.transform(_volta.value))!));
+  Offset _inicioVolta = Offset.zero;
+
+  @override
+  void dispose() {
+    _volta.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final largura = MediaQuery.sizeOf(context).width;
+    final progresso = (_desloc.dx / (largura * 0.35)).clamp(-1.0, 1.0);
+    return GestureDetector(
+      onPanUpdate:
+          widget.habilitada ? (d) => setState(() => _desloc += d.delta) : null,
+      onPanEnd: widget.habilitada
+          ? (_) {
+              if (progresso.abs() >= 1) {
+                widget.aoDecidir(progresso > 0);
+                setState(() => _desloc = Offset.zero);
+              } else {
+                _inicioVolta = _desloc;
+                _volta.forward(from: 0);
+              }
+            }
+          : null,
+      child: Transform.translate(
+        offset: _desloc,
+        child: Transform.rotate(
+          angle: progresso * math.pi / 24,
+          child: Stack(children: [
+            _Carta(eleito: widget.eleito, opaca: true),
+            if (progresso.abs() > 0.15)
+              Positioned(
+                top: 24,
+                left: progresso > 0 ? 24 : null,
+                right: progresso < 0 ? 24 : null,
+                child: Opacity(
+                  opacity: progresso.abs(),
+                  child: _Selo(aprova: progresso > 0),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Selo extends StatelessWidget {
+  const _Selo({required this.aprova});
+  final bool aprova;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = aprova ? Cores.receita : Cores.despesa;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: cor, width: 3),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(aprova ? Icons.thumb_up_alt_rounded : Icons.thumb_down_alt_rounded,
+            color: cor),
+        const SizedBox(width: 8),
+        Text(aprova ? 'APROVO' : 'NÃO APROVO',
+            style: TextStyle(
+                color: cor,
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+                letterSpacing: 1)),
+      ]),
+    );
+  }
+}
+
+class _Carta extends ConsumerWidget {
+  const _Carta({required this.eleito, this.opaca = false});
+  final Eleito eleito;
+  final bool opaca;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tt = Theme.of(context).textTheme;
+    final meuVoto = ref.watch(meusVotosProvider).value?[eleito.id];
+    return CartaoVidro(
+      padding: EdgeInsets.zero,
+      raio: 24,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          flex: 6,
+          child: eleito.idVereador != null
+              ? FotoVereador(url: eleito.foto, nome: eleito.nome)
+              : FotoPessoa(
+                  url: eleito.foto, nome: eleito.nome, pasta: eleito.pastaFoto),
+        ),
+        Expanded(
+          flex: 5,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Text(eleito.nome,
+                        style: tt.headlineSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis)),
+                if (eleito.partido != null)
+                  Text(eleito.partido!,
+                      style: tt.titleMedium?.copyWith(
+                          color: Cores.primaria, fontWeight: FontWeight.w800)),
+              ]),
+              Text(eleito.cargo, style: tt.bodyMedium),
+              if (meuVoto != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                      meuVoto == 'aprova' ? 'Você aprovou' : 'Você não aprovou',
+                      style: tt.labelLarge?.copyWith(
+                          color: meuVoto == 'aprova'
+                              ? Cores.receita
+                              : Cores.despesa)),
+                ),
+              const SizedBox(height: 8),
+              Column(
+                children: [
+                  for (final (r, v) in eleito.fatos)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: Text(r, style: tt.bodySmall)),
+                            const SizedBox(width: 8),
+                            Flexible(
+                                child: Text(v,
+                                    style: tt.bodyMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                    textAlign: TextAlign.right)),
+                          ]),
+                    ),
+                ],
+              ),
+              if (eleito.idVereador != null)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () =>
+                        context.push('/camara/vereador/${eleito.idVereador}'),
+                    child: const Text('Ver tudo o que fez'),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Resultados: aprovação de cada eleito (oculto no período eleitoral).
+class ResultadosPage extends ConsumerWidget {
+  const ResultadosPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tt = Theme.of(context).textTheme;
+    final dados = ref.watch(dadosProvider('camara'));
+    final config = ref.watch(configVotacaoProvider);
+    final oculto = config['ocultarResultados'] == true;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Resultados')),
+      body: !firebaseAtivo
+          ? const Mensagem(
+              icone: Icons.hourglass_empty,
+              titulo: 'Votação em preparação',
+              texto: 'Os resultados aparecem aqui quando a votação abrir.')
+          : oculto
+              ? Mensagem(
+                  icone: Icons.gavel_outlined,
+                  titulo: 'Resultados ocultos no período eleitoral',
+                  texto: (config['motivo'] as String?) ??
+                      'A lei proíbe divulgar enquetes sobre candidatos durante a campanha. Você ainda pode votar.',
+                )
+              : Async(
+                  valor: dados,
+                  dado: (j) => ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      const Aviso(
+                          'Opinião de quem usa o Tô de Olho. Não é pesquisa eleitoral nem tem valor estatístico.'),
+                      const SizedBox(height: 12),
+                      for (final e in eleitosDe(j)) _LinhaResultado(eleito: e),
+                    ],
+                  ),
+                ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+              'Um voto por conta Google em cada eleito. Votos são contados no servidor.',
+              style: tt.bodySmall,
+              textAlign: TextAlign.center),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinhaResultado extends ConsumerWidget {
+  const _LinhaResultado({required this.eleito});
+  final Eleito eleito;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(placarProvider(eleito.id)).value;
+    final total = p == null ? 0 : p.$1 + p.$2;
+    final pct = total == 0 ? 0.0 : p!.$1 / total;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: BarraProporcao(
+        rotulo:
+            '${eleito.nome}${eleito.partido != null ? ' (${eleito.partido})' : ''}',
+        valor: total == 0 ? 'sem votos' : '${(pct * 100).round()}% aprovam',
+        sub: '${eleito.cargo} · $total ${total == 1 ? 'voto' : 'votos'}',
+        proporcao: pct,
+        cor: pct >= 0.5 ? Cores.receita : Cores.despesa,
+      ),
+    );
+  }
+}

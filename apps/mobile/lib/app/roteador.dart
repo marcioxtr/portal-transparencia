@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/avalie/avalie_page.dart';
 import '../features/busca/busca_page.dart';
 import '../features/camara/camara_page.dart';
 import '../features/camara/vereador_page.dart';
@@ -72,6 +73,8 @@ abstract final class Rotas {
   // Pessoal e salários (dados/pessoal.json) · Mapa do site (dados/mapa_site.json)
   static const pessoal = '/pessoal';
   static const mapaSite = '/mapa-do-site';
+  static const avalie = '/avalie';
+  static const resultados = '/avalie/resultados';
 }
 
 /// Transição suave (fade + leve deslize) para páginas fora das abas.
@@ -180,6 +183,13 @@ final roteadorProvider = Provider<GoRouter>((ref) {
             path: 'vereador/:id',
             pageBuilder: (_, s) => _suave(s, FundoVidro(child: VereadorPage(id: int.parse(s.pathParameters['id']!)))),
           ),
+        ],
+      ),
+      GoRoute(
+        path: Rotas.avalie,
+        pageBuilder: (_, s) => _suave(s, const FundoVidro(child: AvaliePage())),
+        routes: [
+          GoRoute(path: 'resultados', pageBuilder: (_, s) => _suave(s, const FundoVidro(child: ResultadosPage()))),
         ],
       ),
       GoRoute(path: Rotas.pessoal, pageBuilder: (_, s) => _suave(s, const FundoVidro(child: PessoalPage()))),
